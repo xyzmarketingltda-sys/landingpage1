@@ -192,9 +192,12 @@ async function iniciar() {
 
 async function carregar() {
   const ini = mes + '-01', fim = C.vencimento(mes).toLocaleDateString('en-CA');
-  let q = sb.from('clientes').select('id,nome,cpf,banco,valor,produto,data_contato,advogado,fora_comissao,status_adv').gte('data_contato', ini).lte('data_contato', fim);
-  q = q.ilike('advogado', chave);
-  const [{ data: cli }, { data: regra }, { data: cb }] = await Promise.all([q, sb.from('regras_adv').select('regra,obs').eq('advogado', chave).maybeSingle(), sb.from('cobrancas').select('*').eq('advogado', chave).eq('mes', ini).maybeSingle()]);
+  const COLS = 'id,nome,cpf,banco,valor,produto,data_contato,advogado,fora_comissao,status_adv,mes_cobranca';
+  const q = sb.from('clientes').select(COLS).gte('data_contato', ini).lte('data_contato', fim).ilike('advogado', chave);
+  // fechados depois do fechamento do mês anterior entram na cobrança deste mês (coluna mes_cobranca)
+  const q2 = sb.from('clientes').select(COLS).gte('mes_cobranca', ini).lte('mes_cobranca', fim).lt('data_contato', ini).ilike('advogado', chave);
+  const [{ data: cli0 }, { data: cli2 }, { data: regra }, { data: cb }] = await Promise.all([q, q2, sb.from('regras_adv').select('regra,obs').eq('advogado', chave).maybeSingle(), sb.from('cobrancas').select('*').eq('advogado', chave).eq('mes', ini).maybeSingle()]);
+  const cli = (cli0 || []).filter(c => !c.mes_cobranca || c.mes_cobranca.slice(0, 7) === mes).concat(cli2 || []);
   cob = cb || null;
   itens = C.aplicarRegra(regra && regra.regra, cli || []).sort((a, b) => a.cliente.localeCompare(b.cliente));
   total = itens.reduce((x, i) => x + i.v, 0);
