@@ -1129,7 +1129,11 @@ const fimMes = iso => { const [a, m] = iso.split('-').map(Number); return new Da
 const mesAnt = iso => { const [a, m] = iso.split('-').map(Number); return mesIso(new Date(a, m - 2, 1)); };
 async function clientesDoMes(ini, fim) {
   let tudo = [], de = 0;
-  for (;;) { const { data, error } = await sb.from('clientes').select('id,nome,cpf,telefone,atendente_id,criado_em,banco,advogado,valor,produto,data_contato,adv_drive,adv_procuracao,pasta_caminho,pasta_url,pasta_lida_em,seguro_det,seguro_det_fonte,seguro_det_em,kit,fora_comissao').gte('data_contato', ini).lte('data_contato', fim).order('id').range(de, de + 999); if (error || !data) break; tudo = tudo.concat(data); if (data.length < 1000) break; de += 1000; }
+  const COLS = 'id,nome,cpf,telefone,atendente_id,criado_em,banco,advogado,valor,produto,data_contato,adv_drive,adv_procuracao,pasta_caminho,pasta_url,pasta_lida_em,seguro_det,seguro_det_fonte,seguro_det_em,kit,fora_comissao,mes_cobranca';
+  for (;;) { const { data, error } = await sb.from('clientes').select(COLS).gte('data_contato', ini).lte('data_contato', fim).order('id').range(de, de + 999); if (error || !data) break; tudo = tudo.concat(data); if (data.length < 1000) break; de += 1000; }
+  // mês de cobrança: cliente fechado depois do fechamento do mês anterior entra na cobrança do mês seguinte (coluna mes_cobranca)
+  tudo = tudo.filter(c => !c.mes_cobranca || c.mes_cobranca.slice(0, 7) === ini.slice(0, 7));
+  { const { data } = await sb.from('clientes').select(COLS).gte('mes_cobranca', ini).lte('mes_cobranca', fim).lt('data_contato', ini).order('id'); if (data) tudo = tudo.concat(data); }
   return tudo;
 }
 function aplicarRegra(regra, linhas) { return XYZComissao.aplicarRegra(regra, linhas); }

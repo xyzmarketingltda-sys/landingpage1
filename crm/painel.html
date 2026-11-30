@@ -60,7 +60,7 @@ input{background:#061230;color:var(--txt);border:1px solid var(--borda);border-r
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const C = window.CRM_CONFIG, sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY), brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), so = s => String(s || '').replace(/\D/g, '');
 const diaSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-let REGRAS = null, MES = [], RK = 'mes';
+let REGRAS = null, MES = [], MESF = [], RK = 'mes';   // MES: cobrança do mês (inclui quem ficou do fechamento anterior) · MESF: fechados no mês (data do fechamento)
 const chave = c => so(c.cpf) || (c.nome || '').toUpperCase().trim();
 const ehFin = p => p === 'margem' || p === 'portabilidade';   // produtos da financeira (Quali): não têm advogado nem entram no previsto
 // Mesma conta do CRM (Gestão > Previsto do mês): mês inteiro, produto de cada linha e sem a financeira.
@@ -71,7 +71,7 @@ function ganhoDe(lista) {
   return { ganho, semValor, adv };
 }
 function ranking() {
-  const hoje = diaSP(), base = RK === 'dia' ? MES.filter(c => c.data_contato === hoje) : MES, por = {};
+  const hoje = diaSP(), base = RK === 'dia' ? MESF.filter(c => c.data_contato === hoje) : MESF, por = {};
   base.forEach(c => { const n = (c.perfis && c.perfis.nome || 'sem atendente').split(' ')[0]; (por[n] = por[n] || new Set()).add(chave(c)); });
   const l = Object.entries(por).map(([n, s]) => [n, s.size]).sort((a, b) => b[1] - a[1]), max = l.length ? l[0][1] : 1;
   $('#rk').innerHTML = l.length ? l.map(([n, q], i) => `<div class="lin"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + 'º'} ${esc(n)}</span><b>${q}</b></div><div class="barra"><i style="width:${Math.round(q / max * 100)}%"></i></div>`).join('') : '<div class="sub">Nenhum fechamento ainda.</div>';
@@ -81,14 +81,18 @@ async function carregar() {
     const hoje = diaSP(), ini = hoje.slice(0, 8) + '01', fim = (() => { const [a, m] = hoje.split('-').map(Number); return new Date(a, m, 0).toLocaleDateString('en-CA'); })();
     if (!REGRAS) { const { data } = await sb.from('regras_adv').select('*'); REGRAS = {}; (data || []).forEach(r => REGRAS[r.advogado] = r); }
     let todos = [];
-    for (let de = 0; de < 5000; de += 1000) { const { data, error } = await sb.from('clientes').select('id,nome,cpf,data_contato,valor,banco,advogado,produto,pasta_url,seguro_det_em,fora_comissao,atendente_id,perfis(nome)').gte('data_contato', ini).lte('data_contato', fim).order('id').range(de, de + 999); if (error) throw error; todos = todos.concat(data); if (data.length < 1000) break; }
-    MES = todos; const doDia = MES.filter(c => c.data_contato === hoje), gd = ganhoDe(doDia), gm = ganhoDe(MES);
+    const COLS = 'id,nome,cpf,data_contato,valor,banco,advogado,produto,pasta_url,seguro_det_em,fora_comissao,atendente_id,mes_cobranca,perfis(nome)';
+    for (let de = 0; de < 5000; de += 1000) { const { data, error } = await sb.from('clientes').select(COLS).gte('data_contato', ini).lte('data_contato', fim).order('id').range(de, de + 999); if (error) throw error; todos = todos.concat(data); if (data.length < 1000) break; }
+    // mês de cobrança: quem foi fechado depois do fechamento do mês anterior conta no previsto deste mês (coluna mes_cobranca)
+    todos = todos.filter(c => !c.mes_cobranca || c.mes_cobranca.slice(0, 7) === ini.slice(0, 7));
+    { const { data } = await sb.from('clientes').select(COLS).gte('mes_cobranca', ini).lte('mes_cobranca', fim).lt('data_contato', ini).order('id'); if (data) todos = todos.concat(data); }
+    MES = todos; MESF = todos.filter(c => c.data_contato >= ini); const doDia = MES.filter(c => c.data_contato === hoje), gd = ganhoDe(doDia), gm = ganhoDe(MES);
     // fechados = só clientes de advogado, igual ao CRM; a financeira (aumento de margem / portabilidade) aparece à parte
     const adv_ = l => l.filter(c => !ehFin(c.produto)), fin_ = l => new Set(l.filter(c => ehFin(c.produto)).map(chave)).size, sub_ = l => adv_(l).length + ' processo(s)' + (fin_(l) ? ' · + ' + fin_(l) + ' da financeira' : '');
     $('#h-cli').textContent = new Set(adv_(doDia).map(chave)).size; $('#h-sub').textContent = sub_(doDia);
     $('#h-ganho').textContent = brl(gd.ganho); $('#h-gsub').textContent = gd.semValor ? gd.semValor + ' sem valor do seguro' : 'pelas regras dos advogados';
-    $('#m-cli').textContent = new Set(adv_(MES).map(chave)).size; $('#m-sub').textContent = sub_(MES);
-    $('#m-ganho').textContent = brl(gm.ganho); $('#m-gsub').textContent = gm.semValor ? gm.semValor + ' sem valor do seguro' : 'pelas regras dos advogados';
+    $('#m-cli').textContent = new Set(adv_(MESF).map(chave)).size; $('#m-sub').textContent = sub_(MESF);
+    $('#m-ganho').textContent = brl(gm.ganho); { const sobra = new Set(MES.filter(c => c.data_contato < ini).map(chave)).size; $('#m-gsub').textContent = (gm.semValor ? gm.semValor + ' sem valor do seguro' : 'pelas regras dos advogados') + (sobra ? ' · inclui ' + sobra + ' cliente(s) fechados depois do fechamento do mês anterior' : ''); }
     $('#adv').innerHTML = Object.entries(gm.adv).sort((a, b) => b[1].g - a[1].g).map(([a, x]) => `<div class="lin"><span>${esc(a)}<br><small class="sub">${x.cli} cliente(s) × ${x.n} processo(s)</small></span><b>${brl(x.g)}</b></div>`).join('') || '<div class="sub">Sem lançamentos no mês.</div>';
     ranking();
     // desafio em andamento
