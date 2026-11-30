@@ -379,6 +379,7 @@ function montar() {
     if ((c.produto || 'seguro') === 'seguro') x.seguro = (x.seguro || 0) + (Number(c.valor) || 0);
     [c.kit, c.docs_pasta].forEach(k => { if (k) { x.kit = x.kit || {}; ['rg', 'comprovante', 'contrato', 'hiscon', 'procuracao'].forEach(d => { if (k[d]) x.kit[d] = true; }); } });
     if (c.adv_procuracao) x.proc = true;
+    if (['margem', 'portabilidade'].includes(c.produto)) { if (x.soMargem !== false) x.soMargem = true; } else x.soMargem = false;   /* aumento de margem/portabilidade: produto da financeira, sem procuração nem pasta obrigatória */
     if (c.irreg_nivel === 'alto' || (c.irreg_nivel === 'medio' && x.irreg !== 'alto')) x.irreg = c.irreg_nivel;
     if (c.status_adv && (!x.statusEm || c.status_adv_em > x.statusEm)) { x.status = c.status_adv; x.obs = c.obs_adv; x.statusEm = c.status_adv_em; }
   });
@@ -455,7 +456,7 @@ let tb; $('#f-busca').oninput = () => { clearTimeout(tb); tb = setTimeout(desenh
 $('#f-adv').onchange = montar;
 // procuração e documentos: vêm da leitura que o robô faz da pasta do cliente no Drive
 const temProc = x => !!(x.proc || (x.kit && x.kit.procuracao));
-const procTag = x => temProc(x) ? '<span class="st ok" style="color:#86efac;border-color:rgba(34,197,94,.5);white-space:nowrap">✓ assinada</span>' : x.kit ? '<span class="st" style="color:#fde68a;border-color:rgba(251,191,36,.45);white-space:nowrap">não achada na pasta</span>' : '<span style="color:var(--suave)" title="A pasta deste cliente ainda não foi conferida pelo robô">a conferir</span>';
+const procTag = x => x.soMargem ? '<span style="color:var(--suave)" title="Aumento de margem / portabilidade: não precisa de procuração nem pasta">—</span>' : temProc(x) ? '<span class="st ok" style="color:#86efac;border-color:rgba(34,197,94,.5);white-space:nowrap">✓ assinada</span>' : x.kit ? '<span class="st" style="color:#fde68a;border-color:rgba(251,191,36,.45);white-space:nowrap">não achada na pasta</span>' : '<span style="color:var(--suave)" title="A pasta deste cliente ainda não foi conferida pelo robô">a conferir</span>';
 const DOCS = [['rg', 'RG'], ['comprovante', 'Comprov.'], ['contrato', 'Contrato'], ['hiscon', 'HISCON']];
 const docsTag = x => x.kit ? DOCS.map(([k, n]) => `<span class="chip" style="font-size:10px;${x.kit[k] ? 'color:#86efac;border-color:rgba(34,197,94,.45)' : 'opacity:.45'}">${x.kit[k] ? '✓' : '·'} ${n}</span>`).join('') : '<span style="color:var(--suave)">—</span>';
 function desenhar() {
