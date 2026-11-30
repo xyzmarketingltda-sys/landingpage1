@@ -433,10 +433,27 @@
       const v = mc ? Number(mc[1].replace(/\./g, '').replace(',', '.')) : 0;
       if (v > 0 && !naoMarcado) r.seguro.push({ v, trecho: 'Seguro ' + mc[1] + ' (texto quebrado no PDF — conferir)' });
     }
+    // identidade do contrato, para não somar o mesmo duas vezes (baixado duas vezes ou listado duas vezes no INSS):
+    // número do contrato/CCB/proposta + "impressão digital" do texto (PDF igual = mesma impressão, qualquer que seja o nome do arquivo)
+    { const mN = T.match(/CONTRATO\s*(?:N[º°o.]*|N[ÚU]MERO)?\s*[:\-]?\s*([A-Z]{0,4}\d[\d.\-\/]{5,24})/i) || T.match(/(?:C[ÉE]DULA DE CR[ÉE]DITO BANC[ÁA]RI[AO]|CCB)\s*(?:N[º°o.]*|N[ÚU]MERO)?\s*[:\-]?\s*([A-Z]{0,4}\d[\d.\-\/]{5,24})/i) || T.match(/PROPOSTA\s*(?:N[º°o.]*|N[ÚU]MERO)?\s*[:\-]?\s*([A-Z]{0,4}\d[\d.\-\/]{5,24})/i);
+      r.contrato = mN ? mN[1].replace(/[^A-Z0-9]/gi, '').toUpperCase() : '';
+      const C = T.replace(/[^0-9A-Za-z]/g, ''); let h = 5381; for (let i = 0; i < C.length; i++) h = ((h << 5) + h + C.charCodeAt(i)) | 0;
+      r.fp = C.length >= 60 ? (h >>> 0).toString(36) + '.' + C.length : ''; }
     r.totalSeguro = r.seguro.reduce((a, x) => a + x.v, 0); r.totalPacote = r.pacote.reduce((a, x) => a + x.v, 0);
     r.tem = r.totalSeguro > 0 || r.totalPacote > 0;
     return r;
   }
+
+  // Marca os contratos repetidos de uma lista já lida: mesmo PDF (mesma impressão digital) ou mesmo número de contrato no mesmo banco
+  // com os mesmos valores. O primeiro fica; os outros ganham r.dupDe = nome do arquivo original e saem das somas.
+  function marcarRepetidos(lista) {
+    const porFp = {}, porNum = {}, bco = b => String(b || '').toUpperCase().replace(/[^A-Z0-9]/g, '').replace(/^BANCO/, '').slice(0, 8);
+    (lista || []).forEach(r => { if (!r || r.erro) return; r.dupDe = '';
+      const kN = r.contrato ? bco(r.banco) + '|' + r.contrato + '|' + (r.totalSeguro || 0).toFixed(2) + '|' + (r.totalPacote || 0).toFixed(2) : '';
+      const orig = (r.fp && porFp[r.fp]) || (kN && porNum[kN]);
+      if (orig) { r.dupDe = orig.arquivo || 'outro arquivo'; return; }
+      if (r.fp) porFp[r.fp] = r; if (kN) porNum[kN] = r; });
+    return lista; }
 
   // Giro de carteira: quantos contratos do HISCON foram trocados (refinanciamento/portabilidade) e em quanto tempo.
   // Usado pelo robô de irregularidades para cruzar com os contratos baixados na pasta do cliente.
@@ -492,7 +509,7 @@
     }
     return g;
   }
-  root.detectarSeguro = detectarSeguro;
+  root.detectarSeguro = detectarSeguro; root.marcarRepetidos = marcarRepetidos;
   root.textoPdf = textoPdf; root.analisarContrato = analisarContrato;
   root.__hisc = { itensDaPagina, linhas, tabelaEmprestimos };   // para diagnóstico do leitor no servidor
   root.lerHiscon = lerHiscon; root.analisarHiscon = analisarHiscon; root.giroCarteira = giroCarteira;

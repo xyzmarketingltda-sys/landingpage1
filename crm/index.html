@@ -1756,7 +1756,7 @@ async function carregarLeitor() {
   leitorPdf = (async () => {
     const pdfjs = await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs');
     pdfjs.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs';
-    if (!window.detectarSeguro) await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'hiscon.js?v=20261127a'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
+    if (!window.detectarSeguro) await new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'hiscon.js?v=20261130a'; sc.onload = ok; sc.onerror = erro; document.head.appendChild(sc); });
     return pdfjs;
   })();
   return leitorPdf;
@@ -1769,7 +1769,10 @@ const chBanco = b => { const t = String(b || '').normalize('NFD').replace(/[̀-�
 let TRI = [];            // seguro por banco já lido na verificação de seguros (busca em lote) para este CPF/nome
 function aplicarSeguroPorBanco(avisar) {
   if (produtoSel !== 'seguro') return;
-  const lidos = docsNovos.map(f => SEG.get(f)).filter(x => x && x.v > 0), nota = (() => { let n = $('#c-seg-nota'); if (!n) { n = document.createElement('div'); n.id = 'c-seg-nota'; n.style.cssText = 'font-size:12px;margin-top:6px;line-height:1.6'; $('#c-docs-lista').after(n); } return n; })();
+  // mesmo contrato anexado duas vezes (ou baixado duas vezes do INSS) conta uma vez só
+  const todosLidos = docsNovos.map(f => SEG.get(f)).filter(Boolean); if (window.marcarRepetidos) window.marcarRepetidos(todosLidos.map(x => x.r).filter(Boolean));
+  const repetidos = todosLidos.filter(x => x.r && x.r.dupDe && x.v > 0).length;
+  const lidos = todosLidos.filter(x => x.v > 0 && !(x.r && x.r.dupDe)), nota = (() => { let n = $('#c-seg-nota'); if (!n) { n = document.createElement('div'); n.id = 'c-seg-nota'; n.style.cssText = 'font-size:12px;margin-top:6px;line-height:1.6'; $('#c-docs-lista').after(n); } return n; })();
   const G = {}; lidos.forEach(x => { const k = chBanco(x.banco), o = G[k] = G[k] || { nome: x.banco || 'banco não identificado', total: 0, n: 0, de: 'contratos anexados' }; o.total += x.v; o.n++; });
   // o que veio da verificação de seguros entra para os bancos que não têm contrato anexado agora (não soma duas vezes o mesmo banco)
   TRI.forEach(x => { const k = chBanco(x.banco); if (!G[k]) G[k] = { nome: x.banco, total: Number(x.total) || 0, n: x.contratos || 1, de: 'verificação de seguros' }; });
@@ -1793,7 +1796,7 @@ function aplicarSeguroPorBanco(avisar) {
     if (!c && novoCli) { linhaBancoExtra(true); c = linhasForm().pop(); const l = c.b.closest('.c-multi-linha'); if (l) l.dataset.auto = '1'; }
     if (c) { c.b.value = o.nome; c.v.value = ''; c.v.dataset.auto = '1'; por(c, o); usados[k] = 1; } });
   const linhas = Object.entries(G).map(([k, o]) => `${usados[k] ? '<span style="color:#86efac">✔</span>' : '<span style="color:#fbbf24">●</span>'} <b>${esc(o.nome)}</b>: ${brl(o.total)} em ${o.n} contrato(s) <span style="color:var(--suave)">· ${o.de}</span>${usados[k] ? '' : ' — <span style="color:#fbbf24">não está neste lançamento</span>'}`);
-  nota.innerHTML = '💰 Seguro por banco (cada banco é um lançamento com o valor só dele):<br>' + linhas.join('<br>') + '<br><span style="color:var(--suave)">Confira os valores antes de salvar; tire com ✕ o banco que não for lançar.</span>';
+  nota.innerHTML = '💰 Seguro por banco (cada banco é um lançamento com o valor só dele):<br>' + linhas.join('<br>') + (repetidos ? `<br><span style="color:#fde68a">🔁 ${repetidos} contrato(s) repetido(s) não entraram na soma.</span>` : '') + '<br><span style="color:var(--suave)">Confira os valores antes de salvar; tire com ✕ o banco que não for lançar.</span>';
   if (avisar) toast(Object.keys(G).length > 1 ? '💰 Seguro em mais de um banco: preenchi banco e valor de cada um.' : '💰 Seguro prestamista preenchido pelo contrato.');
 }
 // ao digitar o CPF (ou o nome, se ainda não há CPF) de um cliente novo: traz o que a verificação de seguros já leu para ele
@@ -1813,7 +1816,7 @@ async function lerValorDosContratos(arqs) {
     for (const f of pdfs) {
       const doc = await pdfjs.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
       const r = window.detectarSeguro(await window.textoPdf(doc), f.name);
-      SEG.set(f, { banco: r.banco || '', v: r.totalSeguro || 0 }); if (r.totalSeguro > 0) achou = true;
+      SEG.set(f, { banco: r.banco || '', v: r.totalSeguro || 0, r }); if (r.totalSeguro > 0) achou = true;
     }
     if (achou) aplicarSeguroPorBanco(true);
   } catch (e) { console.warn('leitura do contrato', e); }

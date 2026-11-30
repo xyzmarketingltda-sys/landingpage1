@@ -94,7 +94,7 @@ td.n{text-align:right}tr.exc td{color:#8ba0bf}
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="hiscon.js?v=20261127a"></script>
+<script src="hiscon.js?v=20261130a"></script>
 <script src="contrato-irreg.js?v=20261122r"></script>
 <script src="docs-inss.js?v=20261119a"></script>
 <script src="presenca.js?v=20261118e"></script>
@@ -209,8 +209,9 @@ async function lote(arqs) {
     } catch (e) { LOTE.push({ arquivo: f.name, erro: e.message, seguro: [], pacote: [], totalSeguro: 0, totalPacote: 0 }); }
     if (k % 10 === 0) desenharLote();
   }
-  const com = LOTE.filter(r => r.tem).length, img = LOTE.filter(r => r.imagem && !r.tem).length;
-  $('#lote-prog').innerHTML = `✅ ${LOTE.length} contratos lidos · <b style="color:#fca5a5">${com} com seguro/pacote</b> · ${LOTE.length - com - img} sem${img ? ` · <b>${img} são imagem (escaneados) — conferir à mão</b>` : ''}`;
+  marcarRepetidos(LOTE);                        // mesmo contrato baixado/listado duas vezes: fica só o primeiro nas somas
+  const com = LOTE.filter(r => r.tem && !r.dupDe).length, img = LOTE.filter(r => r.imagem && !r.tem).length, rp = LOTE.filter(r => r.dupDe).length;
+  $('#lote-prog').innerHTML = `✅ ${LOTE.length} contratos lidos · <b style="color:#fca5a5">${com} com seguro/pacote</b> · ${LOTE.length - com - img - rp} sem${rp ? ` · <b style="color:#fde68a">🔁 ${rp} repetido(s), não somado(s)</b>` : ''}${img ? ` · <b>${img} são imagem (escaneados) — conferir à mão</b>` : ''}`;
   desenharLote();
   guardarSemSeguro().catch(e => console.warn('triagem', e));
 }
@@ -237,7 +238,7 @@ async function guardarSemSeguro() {
       const up = await sb.storage.from('docs').upload(caminho, r._f, { contentType: 'application/pdf', upsert: true });
       if (up.error) throw up.error;
       const { alertas, arquivo, tipo, banco, data, nivel, ...dados } = a || {};
-      const { error } = await sb.rpc('triagem_registrar', { p: { hash: r._h, arquivo: r.arquivo, cpf: r.cpf || '', nome: r.nome || '', banco: r.banco || banco || '', tamanho: r._f.size, caminho, nivel: nivel || null, alertas: alertas || [], dados: Object.assign({ data: data || null }, dados, r.tem ? { com_seguro: true, seguro_lido: r.totalSeguro || 0, pacote_lido: r.totalPacote || 0 } : {}) } });
+      const { error } = await sb.rpc('triagem_registrar', { p: { hash: r._h, arquivo: r.arquivo, cpf: r.cpf || '', nome: r.nome || '', banco: r.banco || banco || '', tamanho: r._f.size, caminho, nivel: nivel || null, alertas: alertas || [], dados: Object.assign({ data: data || null }, dados, r.tem && !r.dupDe ? { com_seguro: true, seguro_lido: r.totalSeguro || 0, pacote_lido: r.totalPacote || 0 } : {}, r.dupDe ? { repetido_de: r.dupDe } : {}) } });
       if (error) throw error; ok++;
     } catch (e) { console.warn('triagem', r.arquivo, e); }
   }
@@ -245,7 +246,7 @@ async function guardarSemSeguro() {
 }
 /* soma do lote: total de seguro e de pacote, e o mesmo por banco (só contratos em que achou valor) */
 function somaLote() {
-  const com = LOTE.filter(r => r.tem), B = {};
+  const com = LOTE.filter(r => r.tem && !r.dupDe), B = {};
   com.forEach(r => { const k = (r.banco || 'Banco não identificado').trim().toUpperCase(), o = B[k] = B[k] || { n: 0, s: 0, p: 0 }; o.n++; o.s += Number(r.totalSeguro) || 0; o.p += Number(r.totalPacote) || 0; });
   const ts = com.reduce((a, r) => a + (Number(r.totalSeguro) || 0), 0), tp = com.reduce((a, r) => a + (Number(r.totalPacote) || 0), 0);
   return { n: com.length, ts, tp, bancos: Object.entries(B).sort((a, b) => (b[1].s + b[1].p) - (a[1].s + a[1].p)) };
@@ -264,17 +265,17 @@ function desenharLote() {
     <td>${esc(r.nome || '')}</td><td>${esc(r.cpf || '')}</td><td>${esc(r.banco || '')}</td>
     <td class="n" style="color:${r.totalSeguro ? '#fca5a5' : ''}">${r.totalSeguro ? brl(r.totalSeguro) : '—'}</td>
     <td class="n" style="color:${r.totalPacote ? '#fca5a5' : ''}">${r.totalPacote ? brl(r.totalPacote) : '—'}</td>
-    <td style="white-space:normal;max-width:360px;font-size:11.5px;color:var(--suave)">${r.erro ? 'Erro: ' + esc(r.erro) : r.imagem && !r.tem ? '⚠️ PDF é imagem — abrir e conferir' : esc([...r.seguro, ...r.pacote].map(x => x.trecho).join(' … ').slice(0, 220))}</td></tr>`).join('')
+    <td style="white-space:normal;max-width:360px;font-size:11.5px;color:var(--suave)">${r.dupDe ? `<b style="color:#fde68a">🔁 Repetido de ${esc(r.dupDe)} — não entra na soma.</b> ` : ''}${r.erro ? 'Erro: ' + esc(r.erro) : r.imagem && !r.tem ? '⚠️ PDF é imagem — abrir e conferir' : esc([...r.seguro, ...r.pacote].map(x => x.trecho).join(' … ').slice(0, 220))}</td></tr>`).join('')
     || '<tr><td colspan="7" style="color:var(--suave)">Nenhum contrato com seguro/pacote.</td></tr>';
 }
 $('#lote-csv').onclick = () => {
   const lin = [['Arquivo', 'Pasta', 'Cliente', 'CPF', 'Banco', 'Seguro', 'Pacote', 'Situação']].concat([...LOTE].sort(natural).map(r => [r.arquivo, r.pasta || '', r.nome || '', r.cpf || '', r.banco || '',
-    r.totalSeguro ? r.totalSeguro.toFixed(2).replace('.', ',') : '', r.totalPacote ? r.totalPacote.toFixed(2).replace('.', ',') : '', r.erro ? 'erro' : r.imagem ? 'imagem - conferir' : r.tem ? 'TEM' : 'não tem']));
+    r.totalSeguro ? r.totalSeguro.toFixed(2).replace('.', ',') : '', r.totalPacote ? r.totalPacote.toFixed(2).replace('.', ',') : '', r.erro ? 'erro' : r.dupDe ? 'REPETIDO de ' + r.dupDe + ' (não somado)' : r.imagem ? 'imagem - conferir' : r.tem ? 'TEM' : 'não tem']));
   const csv = '\ufeff' + lin.map(l => l.map(v => `"${String(v).replace(/"/g, '""')}"`).join(';')).join('\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = 'seguro_pacote_lote.csv'; a.click();
 };
 $('#lote-copiar').onclick = async e => {
-  const t = [...LOTE].filter(r => r.tem).sort(natural).map(r => `${r.arquivo} — ${r.banco || ''}${r.totalSeguro ? ' · seguro ' + brl(r.totalSeguro) : ''}${r.totalPacote ? ' · pacote ' + brl(r.totalPacote) : ''}`).join('\n');
+  const t = [...LOTE].filter(r => r.tem && !r.dupDe).sort(natural).map(r => `${r.arquivo} — ${r.banco || ''}${r.totalSeguro ? ' · seguro ' + brl(r.totalSeguro) : ''}${r.totalPacote ? ' · pacote ' + brl(r.totalPacote) : ''}`).join('\n');
   const S = somaLote(), res = S.n ? '\n\nSEGURO TOTAL: ' + brl(S.ts) + (S.tp ? ' · PACOTE TOTAL: ' + brl(S.tp) + ' · SOMA: ' + brl(S.ts + S.tp) : '') + '\nPOR BANCO:\n' + S.bancos.map(([b, o]) => `${b} — ${o.n} contrato(s) — ${brl(o.s + o.p)}`).join('\n') : '';
   await navigator.clipboard.writeText(t ? t + res : 'Nenhum com seguro/pacote'); e.target.textContent = '✓ Copiado!'; setTimeout(() => e.target.textContent = '📋 Copiar lista dos que têm', 2000);
 };
