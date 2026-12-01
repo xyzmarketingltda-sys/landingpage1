@@ -71,7 +71,7 @@ function ganhoDe(lista) {
   return { ganho, semValor, adv };
 }
 function ranking() {
-  const hoje = diaSP(), base = RK === 'dia' ? MESF.filter(c => c.data_contato === hoje) : MESF, por = {};
+  const hoje = diaSP(), base = (RK === 'dia' ? MESF.filter(c => c.data_contato === hoje) : MESF).filter(c => !ehFin(c.produto)), por = {};   // aumento de margem / portabilidade não entram no ranking
   base.forEach(c => { const n = (c.perfis && c.perfis.nome || 'sem atendente').split(' ')[0]; (por[n] = por[n] || new Set()).add(chave(c)); });
   const l = Object.entries(por).map(([n, s]) => [n, s.size]).sort((a, b) => b[1] - a[1]), max = l.length ? l[0][1] : 1;
   $('#rk').innerHTML = l.length ? l.map(([n, q], i) => `<div class="lin"><span>${['🥇', '🥈', '🥉'][i] || (i + 1) + 'º'} ${esc(n)}</span><b>${q}</b></div><div class="barra"><i style="width:${Math.round(q / max * 100)}%"></i></div>`).join('') : '<div class="sub">Nenhum fechamento ainda.</div>';
