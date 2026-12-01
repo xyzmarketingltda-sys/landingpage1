@@ -1781,7 +1781,8 @@ function aplicarSeguroPorBanco(avisar) {
   // o que veio da verificação de seguros entra para os bancos que não têm contrato anexado agora (não soma duas vezes o mesmo banco)
   TRI.forEach(x => { const k = chBanco(x.banco); if (!G[k]) G[k] = { nome: x.banco, total: Number(x.total) || 0, n: x.contratos || 1, de: 'verificação de seguros' }; });
   if (!Object.keys(G).length) { nota.innerHTML = ''; return; }
-  const ident = Object.keys(G).filter(k => k), novoCli = !$('#c-multi').hidden;
+  const MIN_AUTO = 50;   // seguro abaixo disso (ex.: R$ 8 no Paraná) não vira lançamento sozinho: a atendente inclui à mão se quiser
+  const ident = Object.keys(G).filter(k => k), novoCli = !$('#c-multi').hidden, baixo = k => G[k] && G[k].total < MIN_AUTO;
   const linhasForm = () => [{ b: $('#c-banco'), v: $('#c-valor') }].concat($$('#c-multi-lista .c-multi-linha').map(d => ({ b: d.querySelector('.cm-banco'), v: d.querySelector('.cm-valor') })));
   const por = (c, o) => { if (!lerValor(c.v.value) || c.v.dataset.auto === '1') { c.v.value = (Math.round(o.total * 100) / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 }); c.v.dataset.auto = '1'; } };
   const usados = {};
@@ -1793,13 +1794,13 @@ function aplicarSeguroPorBanco(avisar) {
   // linhas criadas pelo sistema que ficaram repetindo um banco que a atendente digitou depois: saem
   { const vistos = {}; linhasForm().forEach((c, i) => { const k = chBanco(c.b.value); if (!k) return; const linha = c.b.closest('.c-multi-linha');
       if (vistos[k] && linha && linha.dataset.auto === '1') linha.remove(); else if (vistos[k] && vistos[k].linha && vistos[k].linha.dataset.auto === '1' && !(linha && linha.dataset.auto === '1')) { vistos[k].linha.remove(); vistos[k] = { linha }; } else if (!vistos[k]) vistos[k] = { linha }; }); }
-  ident.filter(k => !usados[k]).forEach(k => { const o = G[k]; let c = linhasForm().find(x => !x.b.value.trim());
+  ident.filter(k => !usados[k] && !baixo(k)).forEach(k => { const o = G[k]; let c = linhasForm().find(x => !x.b.value.trim());
     // linha da atendente que não bateu com nenhum banco lido (nome digitado diferente, ex.: "Fintech" para a QI, ou ainda digitando): é dela, não cria outra
     const semPar = linhasForm().find(x => x.b.value.trim() && !G[chBanco(x.b.value)] && x.b.dataset.par !== '1');
     if (!c && semPar) { semPar.b.dataset.par = '1'; semPar.b.dataset.lido = o.nome; if (!lerValor(semPar.v.value)) por(semPar, o); usados[k] = 1; return; }
     if (!c && novoCli) { linhaBancoExtra(true); c = linhasForm().pop(); const l = c.b.closest('.c-multi-linha'); if (l) l.dataset.auto = '1'; }
     if (c) { c.b.value = o.nome; c.v.value = ''; c.v.dataset.auto = '1'; por(c, o); usados[k] = 1; } });
-  const linhas = Object.entries(G).map(([k, o]) => `${usados[k] ? '<span style="color:#86efac">✔</span>' : '<span style="color:#fbbf24">●</span>'} <b>${esc(o.nome)}</b>: ${brl(o.total)} em ${o.n} contrato(s) <span style="color:var(--suave)">· ${o.de}</span>${usados[k] ? '' : ' — <span style="color:#fbbf24">não está neste lançamento</span>'}`);
+  const linhas = Object.entries(G).map(([k, o]) => `${usados[k] ? '<span style="color:#86efac">✔</span>' : '<span style="color:#fbbf24">●</span>'} <b>${esc(o.nome)}</b>: ${brl(o.total)} em ${o.n} contrato(s) <span style="color:var(--suave)">· ${o.de}</span>${usados[k] ? '' : baixo(k) ? ' — <span style="color:#fbbf24">valor baixo: não lancei sozinho (se for lançar, adicione o banco)</span>' : ' — <span style="color:#fbbf24">não está neste lançamento</span>'}`);
   nota.innerHTML = '💰 Seguro por banco (cada banco é um lançamento com o valor só dele):<br>' + linhas.join('<br>') + (repetidos ? `<br><span style="color:#fde68a">🔁 ${repetidos} contrato(s) repetido(s) não entraram na soma.</span>` : '') + '<br><span style="color:var(--suave)">Confira os valores antes de salvar; tire com ✕ o banco que não for lançar.</span>';
   if (avisar) toast(Object.keys(G).length > 1 ? '💰 Seguro em mais de um banco: preenchi banco e valor de cada um.' : '💰 Seguro prestamista preenchido pelo contrato.');
 }
