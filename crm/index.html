@@ -1168,14 +1168,15 @@ async function avisoFeriados() {
   box.hidden = false; $('#gfer-ok').onclick = () => { try { localStorage.setItem(k, '1'); } catch (e) {} box.hidden = true; };
 }
 async function alertaProcuracao() {
-  const { data } = await sb.from('clientes').select('id,nome,advogado,adv_drive,adv_procuracao,pasta_caminho,atendente_id').not('adv_procuracao', 'is', null).not('adv_drive', 'is', null).limit(1000);
+  const { data } = await sb.from('clientes').select('id,nome,advogado,adv_drive,adv_procuracao,pasta_caminho,atendente_id').not('adv_procuracao', 'is', null).not('adv_drive', 'is', null).eq('proc_alerta_ok', false).limit(1000);
   const ruins = (data || []).filter(c => c.adv_procuracao !== c.adv_drive);
   const box = $('#g-alerta-proc'); box.hidden = !ruins.length; if (!ruins.length) return;
   const at = id => (equipe.find(p => p.id === id) || {}).nome || '';
   box.innerHTML = `<b style="color:#fca5a5">🚨 ${ruins.length} procuração(ões) na pasta do advogado errado</b> — a procuração é de um escritório e a pasta (com os documentos) está no Drive de outro. Confira já:
-    <div class="g-tab" style="margin-top:8px"><table><thead><tr><th>Cliente</th><th>Procuração de</th><th>Está na pasta de</th><th>No CRM</th><th>Atendente</th><th>Caminho</th><th></th></tr></thead><tbody>${ruins.map(c => `<tr><td>${esc(c.nome)}</td><td><b>${esc(c.adv_procuracao)}</b></td><td><b style="color:#fca5a5">${esc(c.adv_drive)}</b></td><td>${esc(c.advogado || '')}</td><td>${esc(at(c.atendente_id))}</td><td><small style="color:var(--suave)">${esc(c.pasta_caminho || '')}</small></td><td>${c.advogado !== c.adv_procuracao ? `<button class="btn sec peq" data-ajp="${c.id}">✔ CRM → ${esc(c.adv_procuracao)}</button>` : '<small style="color:#86efac">CRM ok</small>'}</td></tr>`).join('')}</tbody></table></div>
+    <div class="g-tab" style="margin-top:8px"><table><thead><tr><th>Cliente</th><th>Procuração de</th><th>Está na pasta de</th><th>No CRM</th><th>Atendente</th><th>Caminho</th><th></th></tr></thead><tbody>${ruins.map(c => `<tr><td>${esc(c.nome)}</td><td><b>${esc(c.adv_procuracao)}</b></td><td><b style="color:#fca5a5">${esc(c.adv_drive)}</b></td><td>${esc(c.advogado || '')}</td><td>${esc(at(c.atendente_id))}</td><td><small style="color:var(--suave)">${esc(c.pasta_caminho || '')}</small></td><td>${c.advogado !== c.adv_procuracao ? `<button class="btn sec peq" data-ajp="${c.id}">✔ CRM → ${esc(c.adv_procuracao)}</button>` : '<small style="color:#86efac">CRM ok</small>'} <button class="btn sec peq" data-ign="${c.id}" title="Já conferido: some deste aviso">Desconsiderar</button></td></tr>`).join('')}</tbody></table></div>
     <small style="color:var(--suave)">A pasta precisa ser movida no Drive para o advogado da procuração (manual). O botão ajusta só o CRM.</small>`;
   $$('#g-alerta-proc [data-ajp]').forEach(b => b.onclick = () => ajustarCrmProc(ruins.filter(c => c.id == b.dataset.ajp)));
+  $$('#g-alerta-proc [data-ign]').forEach(b => b.onclick = async () => { b.disabled = true; const { error } = await sb.from('clientes').update({ proc_alerta_ok: true }).eq('id', b.dataset.ign); if (error) { b.disabled = false; return toast('Não consegui: ' + error.message, true); } alertaProcuracao(); });
 }
 // fechados hoje (admin): clientes lançados com fechamento de hoje + procurações assinadas hoje no ZapSign
 async function fechadosHoje() {
