@@ -1935,7 +1935,8 @@ $('#form-cli').onsubmit = async e => {
   e.preventDefault();
   const cpf = so($('#c-cpf').value);
   if (cpf.length !== 11) return toast('CPF precisa ter 11 números.', true);
-  if (ehFin(produtoSel) && (!editando || cpf !== so(editando?.cpf) || editando.produto !== produtoSel)) {
+  // aumento de margem pode ser lançado quantas vezes precisar (ex.: dois benefícios da mesma pessoa); a trava de repetido fica só na portabilidade (02/12/2026)
+  if (produtoSel === 'portabilidade' && (!editando || cpf !== so(editando?.cpf) || editando.produto !== produtoSel)) {
     // produto da financeira: não avisa de advogado/procuração. Desde 25/11/2026 a trava é só contra lançar o MESMO cliente duas vezes:
     // proposta assinada na Quali não impede o primeiro lançamento (é justamente ela que a atendente está registrando).
     const { data: ja } = await sb.rpc('cliente_fin_lancado', { p_cpf: cpf, p_produto: produtoSel });
