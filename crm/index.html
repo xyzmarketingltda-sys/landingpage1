@@ -658,6 +658,7 @@ select{color-scheme:dark}select option,select optgroup{background:#061230;color:
     <div class="form-grade">
       <div class="inteiro"><label>Nome completo *</label><input id="c-nome" required></div>
       <div><label>CPF *</label><input id="c-cpf" inputmode="numeric" placeholder="000.000.000-00" required></div>
+      <div class="inteiro" id="c-hist" hidden></div>
       <div><label>Telefone / WhatsApp</label><input id="c-tel" inputmode="tel" placeholder="(12) 99999-9999"></div>
       <div><label>Data do fechamento</label><input type="date" id="c-data"></div>
       <div><label>Valor (R$)</label><input id="c-valor" inputmode="decimal" placeholder="0,00"></div>
@@ -1814,6 +1815,26 @@ function buscarTriagem() {
   clearTimeout(triT); triT = setTimeout(async () => { try { const { data } = await sb.rpc('triagem_seguros', { p_cpf: cpf.length === 11 ? cpf : '', p_nome: nome }); if (ch !== triChave) return; TRI = data || []; if (TRI.length) aplicarSeguroPorBanco(true); } catch (e) { console.warn('triagem', e); } }, 500);
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'c-cpf') buscarTriagem(); });
+// ao digitar o CPF: mostra na hora se esse cliente já foi atendido/fechado antes (qualquer atendente, qualquer produto)
+let histT = null, histCpf = '';
+function cpfHistorico() {
+  const box = $('#c-hist'); if (!box) return;
+  const cpf = so($('#c-cpf').value);
+  if (cpf.length !== 11) { histCpf = ''; box.hidden = true; return; }
+  if (cpf === histCpf) return; histCpf = cpf;
+  clearTimeout(histT); histT = setTimeout(async () => {
+    const { data, error } = await sb.rpc('cpf_historico', { p_cpf: cpf });
+    if (cpf !== histCpf) return;
+    const L = (data || []).filter(c => !editando || c.id !== editando.id);
+    if (error || !L.length) { box.hidden = false; box.innerHTML = error ? '' : '<div class="aviso" style="border-color:#16a34a;color:#86efac">✅ CPF novo: nenhum atendimento anterior no CRM.</div>'; if (error) box.hidden = true; return; }
+    const prod = { seguro: '🛡️ Seguro', revisional: '⚖️ Juros abusivos', margem: '📈 Aumento de margem', portabilidade: '🔁 Portabilidade' };
+    const linhas = L.map(c => `<tr><td>${c.data_contato ? c.data_contato.split('-').reverse().join('/') : '—'}</td><td>${esc(c.atendente || '—')}</td><td>${prod[c.produto] || esc(c.produto)}</td><td>${esc(c.banco || '—')}${Number(c.valor) ? ' · ' + brl(c.valor) : ''}</td><td>${esc(c.advogado || '—')}${c.status_adv ? '<br><small>' + esc(c.status_adv) + '</small>' : ''}${c.fora_comissao ? '<br><small style="color:#fbbf24">não protocolável</small>' : ''}</td></tr>`).join('');
+    box.hidden = false;
+    box.innerHTML = `<div class="aviso" style="border-color:#f59e0b"><b>🔎 Este cliente já foi atendido: ${L.length} lançamento(s) — ${esc(L[0].nome || '')}</b>
+      <div style="overflow-x:auto;margin-top:6px"><table style="width:100%;font-size:13px"><thead><tr><th>Data</th><th>Atendente</th><th>Produto</th><th>Banco · valor</th><th>Advogado</th></tr></thead><tbody>${linhas}</tbody></table></div></div>`;
+  }, 350);
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'c-cpf') cpfHistorico(); });
 document.addEventListener('change', e => { if (e.target && e.target.id === 'c-nome') buscarTriagem(); });
 async function lerValorDosContratos(arqs) {
   const pdfs = arqs.filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name)); if (!pdfs.length || produtoSel !== 'seguro') return;
@@ -1903,7 +1924,7 @@ function abrirCliente(c) {
   $('#m-titulo').textContent = c ? 'Editar cliente' : 'Novo cliente fechado';
   $('#m-aviso').hidden = true;
   $('#c-nome').value = c?.nome || '';
-  $('#c-cpf').value = fmtCPF(c?.cpf);
+  $('#c-cpf').value = fmtCPF(c?.cpf); histCpf = ''; if ($('#c-hist')) $('#c-hist').hidden = true; if (c?.cpf) setTimeout(cpfHistorico, 200);
   $('#c-tel').value = fmtTel(c?.telefone);
   $('#c-data').value = c?.data_contato || hoje();
   $('#c-valor').value = c && Number(c.valor) ? Number(c.valor).toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : '';
