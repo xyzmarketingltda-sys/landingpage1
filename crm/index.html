@@ -2084,6 +2084,9 @@ async function iniciarMissoes() {
   }
   if (eu.papel === 'admin') q.title = 'Missão de hoje: ' + data[0].titulo + ' — ' + data.filter(r => r.cumpriu).length + ' de ' + data.length + ' cumpriram';
 }
+// confere a cada minuto: desafio programado (ex.: 13:00) avisa sozinho na hora em que começa, sem ninguém precisar atualizar a página
+setInterval(() => { if (eu && !document.hidden) avisarDesafioAtivo().catch(() => {}); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && eu) avisarDesafioAtivo().catch(() => {}); });
 async function avisarDesafioAtivo() {
   if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
   if (!eu) return;
