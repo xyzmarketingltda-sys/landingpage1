@@ -2087,13 +2087,13 @@ async function iniciarMissoes() {
 async function avisarDesafioAtivo() {
   if (document.readyState === 'loading') await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
   if (!eu) return;
-  let qd = sb.from('desafios').select('*').gt('fim', new Date().toISOString()).lte('inicio', new Date(Date.now() + 60 * 60000).toISOString());   // mostra também o que começa na próxima hora (aviso antecipado)
+  let qd = sb.from('desafios').select('*').gt('fim', new Date().toISOString()).lte('inicio', new Date().toISOString());
   if (eu.papel !== 'admin') qd = qd.or('atendente_id.is.null,atendente_id.eq.' + eu.id);
   const { data } = await qd.order('inicio', { ascending: false }).limit(1);
   const d = (data || [])[0], bt = $('#dzq');
   // botão ⚡ com letreiro neon enquanto houver desafio valendo (some sozinho quando acaba)
   if (bt) { prenderQuest(); bt.hidden = !d;
-    if (d) { const hm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }); bt.querySelector('.neon').textContent = new Date(d.inicio) > new Date() ? 'Desafio · começa ' + hm(d.inicio) : 'Desafio · até ' + hm(d.fim);
+    if (d) { bt.querySelector('.neon').textContent = 'Desafio · até ' + new Date(d.fim).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' });
       bt.title = 'Desafio: ' + d.titulo + ' — prêmio ' + brl(d.premio); bt.onclick = () => location.href = 'escritorio.html?desafio=1'; } }
   if (!d || eu.papel !== 'atendente') return;
   // a faixa de "novo desafio" aparece uma vez só por desafio (não volta a cada login)
