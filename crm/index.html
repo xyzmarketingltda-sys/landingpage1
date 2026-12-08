@@ -560,6 +560,12 @@ select{color-scheme:dark}select option,select optgroup{background:#061230;color:
       <div id="rmk-resumo" style="margin-bottom:10px;font-size:13px"></div>
       <div class="g-tab"><table><thead><tr><th>Link enviado em</th><th>Nome</th><th>CPF</th><th>Telefone / e-mail</th><th id="rmk-th-at" hidden>Atendente</th><th></th></tr></thead><tbody id="rmk-lista"><tr><td colspan="6" style="opacity:.6">Carregando…</td></tr></tbody></table></div>
       <div id="rmk-status" style="margin-top:8px;font-size:12px;opacity:.6"></div>
+      <div id="rms-box" style="margin-top:26px">
+        <h3 style="margin:0 0 4px">🛡️ Analisados com seguro que não fecharam</h3>
+        <small style="opacity:.75">Pessoas que tiveram os contratos passados na busca de seguro, <b>têm seguro</b> (R$ 50 ou mais no total) e não foram lançadas no CRM nem receberam o link da procuração. O telefone vem do cadastro, quando existe, ou da base do INSS pelo botão 📞 (precisa do YVX ligado no computador do escritório).</small>
+        <div id="rms-resumo" style="margin:8px 0;font-size:13px"></div>
+        <div class="g-tab"><table><thead><tr><th>Analisado em</th><th>Nome</th><th>CPF</th><th>Seguro lido</th><th>Telefone</th><th id="rms-th-at" hidden>Atendente</th><th></th></tr></thead><tbody id="rms-lista"><tr><td colspan="7" style="opacity:.6">Carregando…</td></tr></tbody></table></div>
+      </div>
     </div>
 
     <!-- RANKING -->
@@ -1015,13 +1021,14 @@ async function sincronizarZap(forcar) {
   } catch (e) { return null; }
 }
 async function contarRemarketing() {
-  const { data } = await sb.rpc('remarketing_lista', { dias: 30 });
-  const n = (data || []).length, b = $('#rmk-qt'); if (!b) return;
+  const [{ data }, { data: seg }] = await Promise.all([sb.rpc('remarketing_lista', { dias: 30 }), sb.rpc('remarketing_seguro_lista', { dias: 30 })]);
+  const n = (data || []).length + (seg || []).length, b = $('#rmk-qt'); if (!b) return;
   b.hidden = !n; b.textContent = n;
 }
 async function carregarRemarketing(sincronizar, forcar) {
   const admin = eu && eu.papel === 'admin', st = $('#rmk-status');
   const ler = async () => { const { data, error } = await sb.rpc('remarketing_lista', { dias: +$('#rmk-dias').value || 30 }); if (error) { $('#rmk-lista').innerHTML = `<tr><td colspan="6">Erro: ${esc(error.message)}</td></tr>`; return; } RMK = data || []; desenharRemarketing(); };
+  carregarRmkSeguro();
   await ler();
   if (sincronizar) {
     st.textContent = 'Conferindo o ZapSign…';
@@ -1036,14 +1043,14 @@ function desenharRemarketing() {
   const admin = eu && eu.papel === 'admin';
   $('#rmk-th-at').hidden = !admin; $('#rmk-fat-box').hidden = !admin;
   if (admin) {
-    const sel = $('#rmk-fat'), atual = sel.value, nomes = [...new Set(RMK.map(d => d.atendente || '(sem atendente)'))].sort();
+    const sel = $('#rmk-fat'), atual = sel.value, nomes = [...new Set(RMK.concat(RMS).map(d => d.atendente || '(sem atendente)'))].sort();
     sel.innerHTML = '<option value="">Todas</option>' + nomes.map(n => `<option${n === atual ? ' selected' : ''}>${esc(n)}</option>`).join('');
     const cont = {}; RMK.forEach(d => { const n = d.atendente || '(sem atendente)'; cont[n] = (cont[n] || 0) + 1; });
     $('#rmk-resumo').innerHTML = Object.entries(cont).sort((a, b) => b[1] - a[1]).map(([n, q]) => `<a href="#" data-rf="${esc(n)}" style="display:inline-block;margin:0 6px 6px 0;padding:4px 10px;border-radius:99px;text-decoration:none;color:inherit;border:1px solid ${n === atual ? '#f97316' : 'rgba(255,255,255,.15)'};background:${n === atual ? 'rgba(249,115,22,.15)' : 'none'}" title="Clique para ver só as desta atendente (clique de novo para ver todas)"><b>${esc(n)}</b> ${q}</a>`).join('');
   } else $('#rmk-resumo').innerHTML = RMK.length ? `<b>${RMK.length}</b> pessoa(s) para você chamar de novo. Ao marcar <b>✔ Remarketing feito</b> a pessoa sai da lista e volta em 24h se não for lançada no CRM.` : '';
   const q = ($('#rmk-busca').value || '').trim().toLowerCase(), qd = q.replace(/\D/g, ''), fat = admin ? $('#rmk-fat').value : '';
   const lista = RMK.map((d, i) => [d, i]).filter(([d]) => (!fat || (d.atendente || '(sem atendente)') === fat) && (!q || (d.cliente || '').toLowerCase().includes(q) || (qd && ((d.cpf || '').replace(/\D/g, '').includes(qd) || (d.telefone || '').replace(/\D/g, '').includes(qd)))));
-  const b = $('#rmk-qt'); if (b && +$('#rmk-dias').value === 30) { b.hidden = !RMK.length; b.textContent = RMK.length; }
+  rmkSelo(); desenharRmkSeguro();
   if (!lista.length) { $('#rmk-lista').innerHTML = `<tr><td colspan="6" style="opacity:.7">${RMK.length ? 'Nada com esse filtro.' : '🎉 Ninguém pendente — todo link enviado foi assinado ou lançado.'}</td></tr>`; return; }
   const hoje0 = new Date(); hoje0.setHours(0, 0, 0, 0);
   $('#rmk-lista').innerHTML = lista.map(([d, i]) => {
@@ -1060,6 +1067,76 @@ function desenharRemarketing() {
   $$('#rmk-lista [data-rc]').forEach(b => b.onclick = async () => { const d = RMK[+b.dataset.rc]; b.disabled = true; const { error } = await sb.rpc('remarketing_marcar', { tok: d.doc_token, acao: 'chamei' }); if (error) { b.disabled = false; return alert('Não consegui marcar: ' + error.message); } RMK = RMK.filter(x => x !== d); desenharRemarketing(); });
   $$('#rmk-lista [data-rl]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(RMK[+b.dataset.rl].link); b.textContent = '✔'; setTimeout(() => b.textContent = '🔗', 1200); } catch (e) {} });
   $$('#rmk-lista [data-ri]').forEach(b => b.onclick = async () => { const d = RMK[+b.dataset.ri]; if (!confirm('Desconsiderar ' + (d.cliente || 'esta pessoa') + '? Ela some do remarketing.')) return; await sb.rpc('remarketing_marcar', { tok: d.doc_token, acao: 'ignorar' }); carregarRemarketing(false); });
+}
+/* ---------- remarketing 2: contratos analisados com seguro e a pessoa não fechou ---------- */
+let RMS = [], YVX_SRV = null;
+function rmkSelo() { const b = $('#rmk-qt'), n = RMK.length + RMS.length; if (b && +$('#rmk-dias').value === 30) { b.hidden = !n; b.textContent = n; } }
+// nome e telefones do CPF na base do INSS (servidor do YVX no computador do escritório)
+async function yvxContato(cpf) {
+  if (!YVX_SRV || !YVX_SRV.url) { const { data } = await sb.rpc('yvx_onde'); YVX_SRV = data || {}; }
+  if (!YVX_SRV.url) throw new Error('YVX desligado');
+  const { data: { session } } = await sb.auth.getSession();
+  let r; try { r = await fetch(YVX_SRV.url + '/cpf/' + cpf, { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' }); } catch (e) { YVX_SRV = null; throw new Error('YVX desligado'); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.erro || 'erro ' + r.status);
+  const tels = [], ch = k => String(k).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+  let nome = '', nome2 = '';
+  (j.linhas || []).forEach(l => Object.keys(l).forEach(k => {
+    const kk = ch(k), v = l[k]; if (v == null || v === '') return;
+    if (/tel|fone|celular/.test(kk)) { let d = String(v).replace(/\D/g, ''); if (d.length > 11 && d.startsWith('55')) d = d.slice(2); if ((d.length === 10 || d.length === 11) && !/^(\d)\1+$/.test(d) && !tels.includes(d)) tels.push(d); }
+    else if (!nome && /^(cliente_nome|nome)$/.test(kk)) nome = String(v).trim();
+    else if (!nome2 && /^nome/.test(kk) && !/mae|pai|banco|social|orgao|especie/.test(kk)) nome2 = String(v).trim();
+  }));
+  const cel = d => d.length === 11 && d[2] === '9' ? 1 : 0;
+  tels.sort((a, b) => cel(b) - cel(a));   // celular primeiro
+  return { nome: nome || nome2, tels, achou: !!(j.linhas || []).length };
+}
+async function rmsBuscar(d) {
+  const r = await yvxContato(d.cpf);
+  if (r.tels.length || (r.nome && !d.nome)) await sb.rpc('remarketing_seguro_marcar', { p_cpf: d.cpf, acao: 'dados', p_nome: d.nome ? null : (r.nome || null), p_tels: r.tels.length ? r.tels : null });
+  if (r.tels.length) { d.telefones = r.tels; if (!d.telefone) d.telefone = r.tels[0]; }
+  if (!d.nome && r.nome) d.nome = r.nome;
+  d._yvx = r.tels.length ? '' : (r.achou ? 'sem telefone na base' : 'não está na base');
+}
+async function carregarRmkSeguro() {
+  if (!$('#rms-lista')) return;
+  const { data, error } = await sb.rpc('remarketing_seguro_lista', { dias: +$('#rmk-dias').value || 30 });
+  if (error) { $('#rms-lista').innerHTML = `<tr><td colspan="7">Erro: ${esc(error.message)}</td></tr>`; return; }
+  RMS = data || []; desenharRemarketing();
+}
+function desenharRmkSeguro() {
+  const tb = $('#rms-lista'); if (!tb) return;
+  const admin = eu && eu.papel === 'admin'; $('#rms-th-at').hidden = !admin;
+  const q = ($('#rmk-busca').value || '').trim().toLowerCase(), qd = q.replace(/\D/g, ''), fat = admin ? $('#rmk-fat').value : '';
+  const lista = RMS.map((d, i) => [d, i]).filter(([d]) => (!fat || (d.atendente || '(sem atendente)') === fat) && (!q || (d.nome || '').toLowerCase().includes(q) || (qd && ((d.cpf || '').includes(qd) || (d.telefone || '').replace(/\D/g, '').includes(qd)))));
+  const semTel = lista.filter(([d]) => !d.telefone && !d._yvx).length, soma = lista.reduce((s, [d]) => s + Number(d.total || 0), 0);
+  $('#rms-resumo').innerHTML = lista.length ? `<b>${lista.length}</b> pessoa(s) · <b>${brl(soma)}</b> de seguro lido nos contratos` + (semTel ? ` · <button class="btn sec peq" id="rms-todos">📞 Buscar o telefone de ${semTel} no YVX</button> <span id="rms-prog" style="opacity:.7"></span>` : '') : '';
+  if (!lista.length) { tb.innerHTML = `<tr><td colspan="7" style="opacity:.7">${RMS.length ? 'Nada com esse filtro.' : 'Ninguém nessa situação no período.'}</td></tr>`; return; }
+  tb.innerHTML = lista.map(([d, i]) => {
+    const dt = new Date(d.analisado_em), z = zapDe(d.telefone), pn = (d.nome || '').trim().split(/\s+/)[0] || '';
+    const msg = encodeURIComponent(`Olá${pn ? ' ' + pn.charAt(0) + pn.slice(1).toLowerCase() : ''}, tudo bem? Aqui é da XYZ. Analisamos seus contratos de empréstimo consignado e encontramos cobrança de seguro embutida neles. Você pode ter direito a pedir a devolução desse valor. Posso te explicar como funciona?`);
+    const outros = (d.telefones || []).filter(t => t !== d.telefone).map(rmkTel).join(' · ');
+    return `<tr><td style="white-space:nowrap">${dt.toLocaleDateString('pt-BR')}</td>
+      <td><b>${esc(d.nome || '—')}</b>${d.chamado_em ? ` <small style="color:#86efac">· já chamado em ${new Date(d.chamado_em).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}</small>` : ''}</td>
+      <td style="white-space:nowrap">${esc(rmkCpf(d.cpf))}</td>
+      <td><b>${brl(d.total)}</b><br><small style="opacity:.7">${d.contratos} contrato(s) · ${esc(d.bancos || '')}</small></td>
+      <td style="white-space:nowrap">${d.telefone ? esc(rmkTel(d.telefone)) + (outros ? `<br><small style="opacity:.7" title="Outros telefones da base">${esc(outros)}</small>` : '') : `<span style="opacity:.5">${esc(d._yvx || '—')}</span>`}</td>
+      ${admin ? `<td><a href="#" data-rf="${esc(d.atendente || '(sem atendente)')}" style="color:inherit" title="Ver só as desta atendente">${esc(d.atendente || '—')}</a></td>` : ''}
+      <td style="white-space:nowrap">${z ? `<a class="btn peq" target="_blank" rel="noopener" href="https://wa.me/${z}?text=${msg}">WhatsApp</a> ` : `<button class="btn sec peq" data-sb="${i}" title="Buscar o telefone na base do INSS (YVX)">📞 Buscar</button> `}<a class="btn sec peq" target="_blank" rel="noopener" href="yvx.html?cpf=${esc(d.cpf)}" title="Abrir a consulta completa no YVX">🛰️</a> <button class="btn peq" data-sc="${i}" style="background:#16a34a" title="Já chamei: some da lista e volta em 24h se não for lançado no CRM">✔ Remarketing feito</button> <button class="btn sec peq" data-si="${i}" title="Não tem interesse / não é cliente: não volta mais">✕</button></td></tr>`;
+  }).join('');
+  $$('#rms-lista [data-sb]').forEach(b => b.onclick = async () => { const d = RMS[+b.dataset.sb]; b.disabled = true; b.textContent = '…'; try { await rmsBuscar(d); } catch (e) { alert(e.message === 'YVX desligado' ? 'O YVX está desligado. Ele precisa estar aberto no computador do escritório.' : 'Não consegui consultar: ' + e.message); } desenharRmkSeguro(); });
+  $$('#rms-lista [data-sc]').forEach(b => b.onclick = async () => { const d = RMS[+b.dataset.sc]; b.disabled = true; const { error } = await sb.rpc('remarketing_seguro_marcar', { p_cpf: d.cpf, acao: 'chamei' }); if (error) { b.disabled = false; return alert('Não consegui marcar: ' + error.message); } RMS = RMS.filter(x => x !== d); desenharRemarketing(); });
+  $$('#rms-lista [data-si]').forEach(b => b.onclick = async () => { const d = RMS[+b.dataset.si]; if (!confirm('Desconsiderar ' + (d.nome || 'esta pessoa') + '? Ela some do remarketing.')) return; const { error } = await sb.rpc('remarketing_seguro_marcar', { p_cpf: d.cpf, acao: 'ignorar' }); if (error) return alert('Não consegui: ' + error.message); RMS = RMS.filter(x => x !== d); desenharRemarketing(); });
+  const todos = $('#rms-todos');
+  if (todos) todos.onclick = async () => {
+    todos.disabled = true; const fila = lista.map(([d]) => d).filter(d => !d.telefone && !d._yvx); let n = 0, ok = 0;
+    for (const d of fila) {
+      const pg = $('#rms-prog'); if (pg) pg.textContent = `consultando ${++n} de ${fila.length}…`;
+      try { await rmsBuscar(d); if (d.telefone) ok++; } catch (e) { if (e.message === 'YVX desligado') { alert('O YVX está desligado. Ele precisa estar aberto no computador do escritório.'); break; } d._yvx = 'erro na consulta'; }
+      await new Promise(r => setTimeout(r, 350));
+    }
+    desenharRmkSeguro(); const pg = $('#rms-prog'); if (pg) pg.textContent = `telefone achado para ${ok} de ${n}.`;
+  };
 }
 document.addEventListener('DOMContentLoaded', () => {
   const on = (id, ev, f) => { const e = document.getElementById(id); if (e) e[ev] = f; };
