@@ -529,6 +529,14 @@ select{color-scheme:dark}select option,select optgroup{background:#061230;color:
       </section>
       <div id="metas"></div>
       <div id="pend-zap" hidden style="margin:0 0 12px;padding:12px 14px;border-radius:12px;border:1px solid rgba(34,211,238,.5);background:rgba(34,211,238,.07);font-size:13px"></div>
+      <div id="cx-box" style="margin:0 0 12px;padding:10px 14px;border-radius:12px;border:1px solid rgba(56,189,248,.35);background:rgba(56,189,248,.05)">
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+          <b style="font-size:13px;white-space:nowrap">🔎 Consultar cliente da XYZ</b>
+          <input id="cx-q" placeholder="Nome ou CPF, de qualquer atendente" autocomplete="off" style="flex:1;min-width:200px;max-width:340px">
+          <small style="opacity:.7">Mostra de quem é o cliente e se já foi feito.</small>
+        </div>
+        <div id="cx-res" hidden style="margin-top:8px"></div>
+      </div>
       <div class="barra">
         <div class="busca"><label>Buscar (nome, CPF ou telefone)</label><input id="f-busca" placeholder="Digite e aguarde…"></div>
         <div><label>Advogado</label><select id="f-adv"><option value="">Todos</option></select></div>
@@ -1894,6 +1902,33 @@ function buscarTriagem() {
   clearTimeout(triT); triT = setTimeout(async () => { try { const { data } = await sb.rpc('triagem_seguros', { p_cpf: cpf.length === 11 ? cpf : '', p_nome: nome }); if (ch !== triChave) return; TRI = data || []; if (TRI.length) aplicarSeguroPorBanco(true); } catch (e) { console.warn('triagem', e); } }, 500);
 }
 document.addEventListener('input', e => { if (e.target && e.target.id === 'c-cpf') buscarTriagem(); });
+// consulta rápida: qualquer cliente da XYZ por nome ou CPF (de quem é e se já foi feito). Não mostra telefone nem acesso do INSS.
+let cxT = null, cxUlt = '';
+function consultaCliente() {
+  const inp = $('#cx-q'), box = $('#cx-res'); if (!inp || !box) return;
+  const q = inp.value.trim(), dig = so(q), temLetra = /[A-Za-zÀ-ÿ]/.test(q);
+  clearTimeout(cxT);
+  if (!q) { cxUlt = ''; box.hidden = true; return; }
+  if (temLetra ? q.replace(/[^A-Za-zÀ-ÿ]/g, '').length < 3 : dig.length < 6) { cxUlt = ''; box.hidden = false; box.innerHTML = `<small style="opacity:.7">${temLetra ? 'Digite pelo menos 3 letras do nome.' : 'Digite pelo menos 6 números do CPF.'}</small>`; return; }
+  if (q === cxUlt) return; cxUlt = q;
+  cxT = setTimeout(async () => {
+    const { data, error } = await sb.rpc('cliente_consulta', { q });
+    if (q !== cxUlt) return;
+    box.hidden = false;
+    if (error) { box.innerHTML = `<small style="color:#fca5a5">Não consegui consultar: ${esc(error.message)}</small>`; return; }
+    const L = data || [];
+    if (!L.length) { box.innerHTML = '<div style="font-size:13px;color:#86efac">✅ Nenhum cliente no CRM com esse nome ou CPF.</div>'; return; }
+    const prod = { seguro: '🛡️ Seguro', revisional: '⚖️ Juros abusivos', margem: '📈 Aumento de margem', portabilidade: '🔁 Portabilidade' };
+    const pessoas = new Set(L.map(c => c.cpf || c.nome)).size;
+    box.innerHTML = `<div style="font-size:12px;opacity:.75;margin-bottom:4px">${L.length} lançamento(s) de ${pessoas} cliente(s)${L.length >= 40 ? ' — mostrando os 40 mais recentes, digite mais do nome ou o CPF' : ''}</div>
+      <div style="overflow-x:auto;max-height:300px;overflow-y:auto"><table style="width:100%;font-size:13px"><thead><tr><th>Fechado em</th><th>Cliente</th><th>CPF</th><th>Atendente</th><th>Produto</th><th>Banco · valor</th><th>Advogado</th></tr></thead><tbody>${L.map(c => `<tr>
+        <td style="white-space:nowrap">${c.data_contato ? c.data_contato.split('-').reverse().join('/') : '—'}</td><td><b>${esc(c.nome || '—')}</b></td><td style="white-space:nowrap">${esc(fmtCPF(c.cpf) || '—')}</td>
+        <td><b style="color:#7dd3fc">${esc(c.atendente || '—')}</b></td><td style="white-space:nowrap">${prod[c.produto] || esc(c.produto || '')}</td>
+        <td>${esc(c.banco || '—')}${Number(c.valor) ? ' · ' + brl(c.valor) : ''}</td>
+        <td>${esc(c.advogado || '—')}${c.status_adv ? '<br><small>' + esc(c.status_adv) + '</small>' : ''}${c.fora_comissao ? '<br><small style="color:#fbbf24">não protocolável</small>' : ''}</td></tr>`).join('')}</tbody></table></div>`;
+  }, 400);
+}
+document.addEventListener('input', e => { if (e.target && e.target.id === 'cx-q') consultaCliente(); });
 // ao digitar o CPF: mostra na hora se esse cliente já foi atendido/fechado antes (qualquer atendente, qualquer produto)
 let histT = null, histCpf = '';
 function cpfHistorico() {
