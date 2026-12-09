@@ -893,7 +893,7 @@ function mostrarLogin(msg) {
   $('#l-erro').textContent = msg || '';
   clearInterval(timerFlut);
 }
-const LOGIN_NOMES = { naira: 0, julia: 1, luis: 2, barbara: 3, rina: 4 };
+const LOGIN_NOMES = { vivian: 0, julia: 1, luis: 2, barbara: 3, rina: 4 };   // 09/12/2026: a Vívian assumiu o lugar da Naira (mesmo login 0)
 function loginEmail(v) {
   v = v.trim(); if (v.includes('@')) return v;
   const k = v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z]/g, '');
@@ -1623,7 +1623,7 @@ let tgc; $('#gc-busca').oninput = () => { clearTimeout(tgc); tgc = setTimeout(ca
 $('#gc-vend').onchange = $('#gc-mes').onchange = () => carregarComissoes();
 async function carregarComissoes() {
   if ($('#gc-vend').options.length < 2) {
-    ['RINA', 'JULIA', 'NAIRA', 'KAUANY', 'MATHEUS', 'ARLETE', 'ANGELA', 'LUCAS'].forEach(v => $('#gc-vend').add(new Option(v[0] + v.slice(1).toLowerCase(), v)));
+    ['RINA', 'JULIA', 'VIVIAN', 'NAIRA', 'KAUANY', 'MATHEUS', 'ARLETE', 'ANGELA', 'LUCAS'].forEach(v => $('#gc-vend').add(new Option(v[0] + v.slice(1).toLowerCase(), v)));
     $('#gc-vend').add(new Option('Sem vendedor', '-'));
   }
   const selMes = $('#gc-mes');
@@ -2244,7 +2244,7 @@ async function carregarPremiosMissao(ini, fim) {
 }
 
 /* ---------- metas ---------- */
-const FAIXAS = { clt: [90, 110, 140, 200], estagiario: [60, 74, 94, 134] };
+const FAIXAS = { clt: [95, 125, 155, 210], estagiario: [63, 83, 103, 140] };   // metas novas desde 09/12/2026 (quadro do escritório)
 const PREMIOS = [300, 500, 750, 1500];
 const TIPO_NOME = { clt: 'CLT', estagiario: 'Estagiário' };
 const brl0 = v => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
