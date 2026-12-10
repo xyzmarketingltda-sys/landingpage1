@@ -413,6 +413,8 @@
     const semSeguro = /SeguroPrestamista\*?\(\)SIM\(X\)N[ÃA]O/i.test(T.replace(/\s+/g, ''));
     if (semSeguro) { r.seguro = []; r.seguroNaoMarcado = true; }
     r.pacote = uniq(acharValores(T, ROT_PACOTE));
+    // Itaú: "IOF máximo  Seguro" + "R$ x (y% do total financiado)  Sim" = seguro contratado, mas cobrado à parte pela seguradora (o valor não vem no contrato)
+    if (!r.seguro.length && /IOF\s+m[áa]ximo\s+Seguro\s+R\$\s*[\d.]+,\d{2}\s*\([^)]{0,60}\)\s*Sim\b/i.test(T)) r.seguroSemValor = true;
     // layout tipo Paraná Banco: rótulos num bloco e valores preenchidos depois ("15,06 X 95,43 ...")
     if (!semSeguro && !r.seguro.length && /Seguro Prestamista\*?\s*\(\s*X?\s*\)\s*SIM.{0,40}Valor do Seguro R\$/i.test(T)) {
       const i = T.search(/Valor do Seguro R\$/i), bloco = T.slice(i, i + 900);

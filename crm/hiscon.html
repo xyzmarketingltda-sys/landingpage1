@@ -94,7 +94,7 @@ td.n{text-align:right}tr.exc td{color:#8ba0bf}
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="hiscon.js?v=20261210a"></script>
+<script src="hiscon.js?v=20261210b"></script>
 <script src="contrato-irreg.js?v=20261122r"></script>
 <script src="docs-inss.js?v=20261119a"></script>
 <script src="presenca.js?v=20261118e"></script>
@@ -265,7 +265,7 @@ function desenharLote() {
     <td>${esc(r.nome || '')}</td><td>${esc(r.cpf || '')}</td><td>${esc(r.banco || '')}</td>
     <td class="n" style="color:${r.totalSeguro ? '#fca5a5' : ''}">${r.totalSeguro ? brl(r.totalSeguro) : '—'}</td>
     <td class="n" style="color:${r.totalPacote ? '#fca5a5' : ''}">${r.totalPacote ? brl(r.totalPacote) : '—'}</td>
-    <td style="white-space:normal;max-width:360px;font-size:11.5px;color:var(--suave)">${r.dupDe ? `<b style="color:#fde68a">🔁 Repetido de ${esc(r.dupDe)} — não entra na soma.</b> ` : ''}${r.erro ? 'Erro: ' + esc(r.erro) : r.imagem && !r.tem ? '⚠️ PDF é imagem — abrir e conferir' : esc([...r.seguro, ...r.pacote].map(x => x.trecho).join(' … ').slice(0, 220))}</td></tr>`).join('')
+    <td style="white-space:normal;max-width:360px;font-size:11.5px;color:var(--suave)">${r.dupDe ? `<b style="color:#fde68a">🔁 Repetido de ${esc(r.dupDe)} — não entra na soma.</b> ` : ''}${r.erro ? 'Erro: ' + esc(r.erro) : r.imagem && !r.tem ? '⚠️ PDF é imagem — abrir e conferir' : (r.seguroSemValor ? '<b style="color:#fde68a">⚠️ Itaú marca Seguro = SIM, mas o valor não vem no contrato — pedir a apólice/extrato.</b> ' : '') + esc([...r.seguro, ...r.pacote].map(x => x.trecho).join(' … ').slice(0, 220))}</td></tr>`).join('')
     || '<tr><td colspan="7" style="color:var(--suave)">Nenhum contrato com seguro/pacote.</td></tr>';
 }
 $('#lote-csv').onclick = () => {
