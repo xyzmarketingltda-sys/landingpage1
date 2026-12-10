@@ -48,7 +48,7 @@ input{background:#061230;color:var(--txt);border:1px solid var(--borda);border-r
 </div>
 <section id="sec-dz" hidden><h2>⚡ Desafio em andamento</h2><div class="card dz" id="dz"></div></section>
 <section><h2>Ranking</h2><div class="abas"><button data-rk="mes" class="sel">Mês</button><button data-rk="dia">Hoje</button></div><div class="card" id="rk"></div></section>
-<section><h2>Por advogado no mês</h2><div class="card" id="adv"></div></section>
+<section><h2 id="adv-tit">Por advogado no mês</h2><div class="card" id="adv"></div></section>
 <section id="sec-al" hidden><h2>⚠️ Avisos do sistema</h2><div class="card" id="alertas"></div></section>
 <section><h2>Robôs e filas</h2><div class="card" id="robos"></div></section>
 <p class="aviso">Atualiza sozinho a cada minuto. Para instalar: menu do navegador → "Adicionar à tela inicial".</p>
@@ -60,7 +60,7 @@ input{background:#061230;color:var(--txt);border:1px solid var(--borda);border-r
 const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const C = window.CRM_CONFIG, sb = supabase.createClient(C.SUPABASE_URL, C.SUPABASE_ANON_KEY), brl = v => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }), so = s => String(s || '').replace(/\D/g, '');
 const diaSP = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
-let REGRAS = null, MES = [], MESF = [], RK = 'mes';   // MES: cobrança do mês (inclui quem ficou do fechamento anterior) · MESF: fechados no mês (data do fechamento)
+let REGRAS = null, MES = [], MESF = [], RK = 'mes', ADVM = {}, ADVD = {};   // MES: cobrança do mês (inclui quem ficou do fechamento anterior) · MESF: fechados no mês (data do fechamento)
 const chave = c => so(c.cpf) || (c.nome || '').toUpperCase().trim();
 const ehFin = p => p === 'margem' || p === 'portabilidade';   // produtos da financeira (Quali): não têm advogado nem entram no previsto
 // Mesma conta do CRM (Gestão > Previsto do mês): mês inteiro, produto de cada linha e sem a financeira.
@@ -69,6 +69,12 @@ function ganhoDe(lista) {
   let ganho = 0, semValor = 0; const adv = {};
   Object.entries(porAdv).forEach(([a, l]) => { let g = 0; try { XYZComissao.aplicarRegra(REGRAS[a] && REGRAS[a].regra, l).forEach(i => { g += i.v || 0; if (i.semValor) semValor++; }); } catch (e) {} ganho += g; adv[a] = { n: l.filter(c => !c.fora_comissao).length, cli: new Set(l.map(chave)).size, g }; });
   return { ganho, semValor, adv };
+}
+// "Por advogado": acompanha a aba do ranking — Mês (cobrança do mês) ou Hoje (o que foi fechado hoje para cada advogado)
+function porAdvogado() {
+  const dia = RK === 'dia', adv = dia ? ADVD : ADVM;
+  $('#adv-tit').textContent = dia ? 'Por advogado hoje' : 'Por advogado no mês';
+  $('#adv').innerHTML = Object.entries(adv).sort((a, b) => b[1].g - a[1].g || b[1].cli - a[1].cli).map(([a, x]) => `<div class="lin"><span>${esc(a)}<br><small class="sub">${x.cli} cliente(s) × ${x.n} processo(s)</small></span><b>${brl(x.g)}</b></div>`).join('') || `<div class="sub">${dia ? 'Nenhum fechamento hoje ainda.' : 'Sem lançamentos no mês.'}</div>`;
 }
 function ranking() {
   const hoje = diaSP(), base = (RK === 'dia' ? MESF.filter(c => c.data_contato === hoje) : MESF).filter(c => !ehFin(c.produto)), por = {};   // aumento de margem / portabilidade não entram no ranking
@@ -93,7 +99,7 @@ async function carregar() {
     $('#h-ganho').textContent = brl(gd.ganho); $('#h-gsub').textContent = gd.semValor ? gd.semValor + ' sem valor do seguro' : 'pelas regras dos advogados';
     $('#m-cli').textContent = new Set(adv_(MESF).map(chave)).size; $('#m-sub').textContent = sub_(MESF);
     $('#m-ganho').textContent = brl(gm.ganho); { const sobra = new Set(MES.filter(c => c.data_contato < ini).map(chave)).size; $('#m-gsub').textContent = (gm.semValor ? gm.semValor + ' sem valor do seguro' : 'pelas regras dos advogados') + (sobra ? ' · inclui ' + sobra + ' cliente(s) fechados depois do fechamento do mês anterior' : ''); }
-    $('#adv').innerHTML = Object.entries(gm.adv).sort((a, b) => b[1].g - a[1].g).map(([a, x]) => `<div class="lin"><span>${esc(a)}<br><small class="sub">${x.cli} cliente(s) × ${x.n} processo(s)</small></span><b>${brl(x.g)}</b></div>`).join('') || '<div class="sub">Sem lançamentos no mês.</div>';
+    ADVM = gm.adv; ADVD = gd.adv; porAdvogado();
     ranking();
     // desafio em andamento
     const agora = new Date().toISOString(), { data: dz } = await sb.from('desafios').select('*').lte('inicio', agora).gt('fim', agora).order('inicio', { ascending: false }).limit(1);
@@ -116,7 +122,7 @@ async function carregar() {
     $('#quando').textContent = 'atualizado às ' + new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
   } catch (e) { console.error(e); $('#quando').textContent = 'não consegui atualizar — toque em ↻'; }
 }
-document.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RK = b.dataset.rk; document.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('sel', x === b)); ranking(); });
+document.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RK = b.dataset.rk; document.querySelectorAll('[data-rk]').forEach(x => x.classList.toggle('sel', x === b)); ranking(); porAdvogado(); });
 $('#atualizar').onclick = carregar;
 const loginEmail = v => String(v || '').trim();
 let timer = null;
