@@ -369,6 +369,10 @@
       const corte = janela.slice(m[0].length).search(/\b(IOF|CET|juros|taxa|liberad|parcela|quantidade|financiad|valor\s+(?:base|total)|total\s+(?:financiado|do\s+empr)|tarifa|TAC|l[íi]quido|creditad|quita[çc]|saldo|refinanci|retido|portado|devedor|\d{2}\/\d{2}\/\d{4}|valor\s+(?:da|das|do)\s+(?:opera|parcel|princip)|valor\s+(?:(?:do|de|da)\s+)?(?:empr[ée]st|cr[ée]dito|m[úu]tuo|solicitad|contratad|contrato)|montante|principal|\(\s*[a-z]\d?\s*\)|\boutros\b|quita|custo\s+efetivo|despesas)/i);
       const trecho = corte >= 0 ? janela.slice(0, m[0].length + corte) : janela;
       if (/\bIOF\s*(?:do|da|de|sobre|s\/)?\s*(?:o\s+)?$/i.test(T.slice(Math.max(0, ini - 25), ini))) continue;
+      // layout Itaú Consignado (10/12/2026): rótulos lado a lado "IOF máximo  Seguro" e os valores na linha de baixo
+      // ("R$ 36,28 (0,48% do total financiado)  Não") — o número é o IOF e o seguro é o "Não"/"Sim" que vem depois
+      if (/\bIOF(?:\s+(?:m[áa]ximo|total|financiado|efetivo|estimado))?\s*$/i.test(T.slice(Math.max(0, ini - 25), ini))) continue;
+      if (/^\s*R?\$?\s*\d{1,3}(?:\.\d{3})*,\d{2}\s*\([^)]{0,40}%[^)]{0,40}\)\s*N[ãa]o\b/i.test(T.slice(ini + m[0].length, ini + m[0].length + 110))) continue;
       const depois = T.slice(ini + m[0].length, ini + m[0].length + 60), antes2 = T.slice(Math.max(0, ini - 30), ini);
       if (/^[^\d]{0,6}(,?\s*se (contratad|houver|aplic)|\s*n[ãa]o [ée] obrigat|\s*poder[áa]|\s*apartad|\s*para quita)/i.test(depois) || /(abatido o|cancelar.{0,20}|contratar)\s*$/i.test(antes2)) continue;
       if (/(?:parcelas?|presta[çc](?:[ãa]o|[õo]es)|mensalidades?)\s+d[oe]\s*$/i.test(antes2)) continue;   // "valor da parcela do seguro" e "quantidade de parcelas do seguro" não são o prêmio
