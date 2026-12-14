@@ -473,7 +473,7 @@ function meusHTML() {
         ? `<a href="${z}" target="_blank" rel="noopener" data-whats="${x.cpf}" style="margin-left:auto;padding:5px 12px;border-radius:999px;background:#374151;color:#9ca3af;font-weight:700;text-decoration:none;font-size:12px;box-shadow:inset 0 2px 5px rgba(0,0,0,.55)">✓ enviado ${dt}</a>`
         : `${x.whats_em ? `<span class="sub" style="margin-left:auto">últ. envio ${dt}</span>` : ''}<a href="${z}" target="_blank" rel="noopener" data-whats="${x.cpf}" style="${x.whats_em ? '' : 'margin-left:auto;'}padding:5px 12px;border-radius:999px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;font-size:12px">📲 Enviar link no WhatsApp</a>`;
     }
-    const fb = q ? `<button type="button" data-feito="${x.cpf}" title="o cliente já assinou/já fez: tira da lista" style="padding:4px 10px;border-radius:999px;background:transparent;color:#9ca3af;border:1px solid #4b5563;font-weight:700;font-size:11px;cursor:pointer">🗑 tirar</button>` : '';
+    const fb = q ? `<button type="button" data-feito="${x.cpf}" title="o cliente já assinou/já fez: tira da lista" style="padding:4px 10px;border-radius:999px;background:transparent;color:#9ca3af;border:1px solid #4b5563;font-weight:700;font-size:11px;cursor:pointer">🗑 tirar</button><button type="button" data-errado="${x.cpf}" title="número errado / não tem WhatsApp: tira da lista" style="padding:4px 10px;border-radius:999px;background:transparent;color:#fbbf24;border:1px solid #92400e;font-weight:700;font-size:11px;cursor:pointer">☎ nº errado</button>` : '';
     return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 4px 10px;font-size:12px"><span style="color:${f[1]};font-weight:700">Quali: ${f[0]}</span><span class="sub">${esc(q.status || '')}${q.status_em ? ' · ' + new Date(q.status_em).toLocaleDateString('pt-BR') : ''}</span>${wa}${fb}</div>`; };
   h += L.length ? L.map(x => `<button type="button" data-cpf="${x.cpf}" style="display:flex;width:100%;gap:10px;align-items:center;flex-wrap:wrap;text-align:left;margin-top:6px"><b style="flex:1;min-width:150px">${esc(x.nome || fmtCPF(x.cpf))}</b>${EU.papel === 'admin' && x.atendente ? `<span class="sub">${esc(x.atendente)}</span>` : ''}<span class="sub">${MF === 'port' ? x.fecha + ' contrato(s)' : MF === 'novo' ? 'margem livre ' + brl(+x.margem || 0) : 'parcela ' + brl(+x.aum_margem) + '/mês'}</span><span style="color:#fde68a;font-weight:700">${brl(val[MF](x))}</span></button>${qLinha(x)}`).join('') : '<div class="sub">Nenhum cliente nesta lista.</div>';
   return h + '</div>'; }
@@ -481,12 +481,14 @@ $('#b-meus').addEventListener('click', async () => { const b = $('#b-meus'); b.d
   try { if (!MEUS) { const { data, error } = await sb.rpc('yvx_minhas_oportunidades'); if (error) { toast('Não consegui carregar'); return; } MEUS = data || []; try { QLINK = (await sb.rpc('quali_link')).data || ''; } catch (e) {} }
     $('#saida').innerHTML = meusHTML(); } finally { b.disabled = false; } });
 $('#saida').addEventListener('click', async e => {
-  const fb = e.target.closest('[data-feito]');
-  if (fb) { e.preventDefault(); const cpf = fb.dataset.feito, it = (MEUS || []).find(x => x.cpf === cpf);
-    if (!confirm('Tirar ' + ((it && it.nome) || cpf) + ' da lista? (já assinou / já fez)')) return;
-    fb.disabled = true; const txt = fb.textContent; fb.textContent = '...';
-    const { data, error } = await sb.rpc('oportunidade_marcar_feito', { p_cpf: cpf, p_motivo: 'assinou' });
-    if (error || data === false) { toast('Não consegui tirar'); fb.disabled = false; fb.textContent = txt; return; }
+  const rb = e.target.closest('[data-feito], [data-errado]');
+  if (rb) { e.preventDefault();
+    const errado = rb.hasAttribute('data-errado'), cpf = errado ? rb.dataset.errado : rb.dataset.feito, it = (MEUS || []).find(x => x.cpf === cpf);
+    const quem = (it && it.nome) || cpf;
+    if (!confirm(errado ? ('Marcar o número de ' + quem + ' como ERRADO/sem WhatsApp e tirar da lista?') : ('Tirar ' + quem + ' da lista? (já assinou / já fez)'))) return;
+    rb.disabled = true; const txt = rb.textContent; rb.textContent = '...';
+    const { data, error } = await sb.rpc('oportunidade_marcar_feito', { p_cpf: cpf, p_motivo: errado ? 'numero errado' : 'assinou' });
+    if (error || data === false) { toast('Não consegui tirar'); rb.disabled = false; rb.textContent = txt; return; }
     if (MEUS) MEUS = MEUS.filter(x => x.cpf !== cpf);
     $('#saida').innerHTML = meusHTML(); return; }
   const w = e.target.closest('[data-whats]'); if (!w) return;
