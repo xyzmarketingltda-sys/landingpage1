@@ -2139,7 +2139,7 @@ $('#form-cli').onsubmit = async e => {
       const { error } = await sb.rpc('salvar_senha_inss', { p_cliente: id, p_senha: $('#c-inss').value });
       if (error) throw error;
     }
-    if (!editando && inssMexeu && $('#c-inss').value) await criarNotaAcesso(id, reg, $('#c-inss').value);
+    if (!editando && !ehFin(produtoSel) && inssMexeu && $('#c-inss').value) await criarNotaAcesso(id, reg, $('#c-inss').value);   // financeira (aumento/portabilidade) não tem pasta no Drive: não cria bloquinho
     let nExtras = 0;
     if (!editando) {
       const mesmo = v => chBanco(v) || String(v || '').trim().toUpperCase(), jaFoi = new Set([mesmo(reg.banco)]);
