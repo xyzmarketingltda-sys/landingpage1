@@ -520,6 +520,20 @@ $('#f').addEventListener('submit', async e => {
     if (!eu || !eu.ativo || !['admin', 'atendente', 'yvx'].includes(eu.papel)) throw 0;
     if (eu.papel === 'yvx') { eu.sem_quali = true; $('#b-crm').hidden = true; $('#b-crm').style.display = 'none'; $('#b-sair').hidden = false; $('#b-sair').onclick = async () => { await sb.auth.signOut(); location.replace('./'); }; }
     EU = eu; if (eu.sem_quali) { OPON = false; $('#b-meus').parentElement.hidden = true; } document.body.hidden = false; servidor(); setInterval(servidor, 90000);
+    if (!eu.sem_quali) { try {
+      const hoje = new Date().toISOString().slice(0, 10);
+      if (localStorage.getItem('xyz_camp_aum') !== hoje) {
+        const el = document.createElement('div');
+        el.style.cssText = 'margin:12px 0;padding:14px 38px 14px 16px;border-radius:14px;background:linear-gradient(135deg,#15803d,#22c55e);color:#04130a;position:relative;box-shadow:0 4px 18px rgba(34,197,94,.35)';
+        el.innerHTML = '<button type="button" aria-label="fechar" style="position:absolute;top:6px;right:10px;background:transparent;border:0;color:#04130a;font-size:20px;font-weight:800;cursor:pointer;line-height:1">×</button>'
+          + '<div style="font-size:16px;font-weight:800;margin-bottom:4px">🎯 FOCO DA MANHÃ: AUMENTO DE MARGEM</div>'
+          + '<div style="font-weight:600">A campanha começa às <b>11h</b>. Trabalhe as oportunidades de aumento de cima pra baixo.</div>'
+          + '<div style="margin-top:6px;font-size:15px;font-weight:700">🏆 Meta de hoje: 30 propostas de aumento <b>ASSINADAS</b> = <b>R$ 100 de bônus</b></div>';
+        const alvo = document.getElementById('saida');
+        alvo.parentNode.insertBefore(el, alvo);
+        el.querySelector('button').onclick = () => { localStorage.setItem('xyz_camp_aum', hoje); el.remove(); };
+      }
+    } catch (e) {} }
     const q = new URLSearchParams(location.search).get('cpf'); if (q && so(q).length === 11) { $('#cpf').value = fmtCPF(q); $('#f').requestSubmit(); }
     if (eu.papel === 'admin') { const { data } = await sb.rpc('yvx_historico'); $('#hist-box').hidden = false;
       $('#b-chave').onclick = async () => { const { data: k } = await sb.rpc('yvx_chave'); if (!k) return toast('Só o administrador'); try { await navigator.clipboard.writeText(k); toast('Chave copiada. Cole na janela do INICIAR YVX.'); } catch (e) { prompt('Copie a chave:', k); } };
