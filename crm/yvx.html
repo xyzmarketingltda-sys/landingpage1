@@ -453,7 +453,7 @@ $('#saida').addEventListener('click', e => { const mf = e.target.closest('[data-
 /* ---------- oportunidades dos clientes do atendente (calculadas em lote) ---------- */
 let MEUS = null, MF = 'aum', MA = '', QLINK = '';
 function meusHTML() {
-  const base = MEUS.filter(x => !MA || x.atendente === MA), saiu = (x, ops) => (x.quali || []).some(q => ops.includes(q.operacao_cod) && (q.fase === 'assinado' || q.fase === 'finalizado')), F = { port: x => x.fecha > 0 && !saiu(x, [3, 4]), novo: x => x.novo > 0, aum: x => x.aum_valor > 0 && !saiu(x, [6]) && !x.assinou }   /* proposta em 'aguardando averbação' ou finalizada: sai da lista de oportunidades */, val = { port: x => +x.troco, novo: x => +x.novo, aum: x => +x.aum_valor };
+  const base = MEUS.filter(x => !MA || x.atendente === MA), saiu = (x, ops) => (x.quali || []).some(q => ops.includes(q.operacao_cod) && (q.fase === 'assinado' || q.fase === 'finalizado')), F = { port: x => x.fecha > 0 && !saiu(x, [3, 4]), novo: x => x.novo > 0, aum: x => x.aum_valor > 0 && !saiu(x, [6]) && !x.assinou }   /* proposta em 'aguardando averbação' ou finalizada: sai da lista de oportunidades */, libAum = x => { const p = +x.aum_margem || 0, v = +x.aum_valor || 0; return v > p * 5 ? v : Math.round(p * 45.29 * 100) / 100; }, val = { port: x => +x.troco, novo: x => +x.novo, aum: x => libAum(x) };
   const L = base.filter(F[MF]).sort((a, b) => val[MF](b) - val[MF](a)), nomes = { port: 'Portabilidade', novo: 'Empréstimo novo', aum: 'Aumento de margem' };
   const ats = [...new Set(MEUS.map(x => x.atendente).filter(Boolean))].sort(), quando = MEUS[0] ? new Date(MEUS[0].atualizado_em).toLocaleDateString('pt-BR') : '';
   let h = `<div class="cart op" style="margin-top:14px;border-color:rgba(251,191,36,.45)"><h3><i>🎯</i>Oportunidades dos ${EU.papel === 'admin' ? 'clientes' : 'meus clientes'}<span class="sub" style="font-weight:400;margin-left:auto">calculado em ${quando}</span></h3>
@@ -474,7 +474,7 @@ function meusHTML() {
         : `${x.whats_em ? `<span class="sub" style="margin-left:auto">últ. envio ${dt}</span>` : ''}<a href="${z}" target="_blank" rel="noopener" data-whats="${x.cpf}" style="${x.whats_em ? '' : 'margin-left:auto;'}padding:5px 12px;border-radius:999px;background:#16a34a;color:#fff;font-weight:700;text-decoration:none;font-size:12px">📲 Enviar link no WhatsApp</a>`;
     }
     return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 4px 10px;font-size:12px"><span style="color:${f[1]};font-weight:700">Quali: ${f[0]}</span><span class="sub">${esc(q.status || '')}${q.status_em ? ' · ' + new Date(q.status_em).toLocaleDateString('pt-BR') : ''}</span>${wa}</div>`; };
-  h += L.length ? L.map(x => `<button type="button" data-cpf="${x.cpf}" style="display:flex;width:100%;gap:10px;align-items:center;flex-wrap:wrap;text-align:left;margin-top:6px"><b style="flex:1;min-width:150px">${esc(x.nome || fmtCPF(x.cpf))}</b>${EU.papel === 'admin' && x.atendente ? `<span class="sub">${esc(x.atendente)}</span>` : ''}<span class="sub">${MF === 'port' ? x.fecha + ' contrato(s)' : MF === 'novo' ? 'margem livre ' + brl(+x.margem || 0) : 'margem +' + brl(+x.aum_margem)}</span><span style="color:#fde68a;font-weight:700">${brl(val[MF](x))}</span></button>${qLinha(x)}`).join('') : '<div class="sub">Nenhum cliente nesta lista.</div>';
+  h += L.length ? L.map(x => `<button type="button" data-cpf="${x.cpf}" style="display:flex;width:100%;gap:10px;align-items:center;flex-wrap:wrap;text-align:left;margin-top:6px"><b style="flex:1;min-width:150px">${esc(x.nome || fmtCPF(x.cpf))}</b>${EU.papel === 'admin' && x.atendente ? `<span class="sub">${esc(x.atendente)}</span>` : ''}<span class="sub">${MF === 'port' ? x.fecha + ' contrato(s)' : MF === 'novo' ? 'margem livre ' + brl(+x.margem || 0) : 'parcela ' + brl(+x.aum_margem) + '/mês'}</span><span style="color:#fde68a;font-weight:700">${brl(val[MF](x))}</span></button>${qLinha(x)}`).join('') : '<div class="sub">Nenhum cliente nesta lista.</div>';
   return h + '</div>'; }
 $('#b-meus').addEventListener('click', async () => { const b = $('#b-meus'); b.disabled = true;
   try { if (!MEUS) { const { data, error } = await sb.rpc('yvx_minhas_oportunidades'); if (error) { toast('Não consegui carregar'); return; } MEUS = data || []; try { QLINK = (await sb.rpc('quali_link')).data || ''; } catch (e) {} }
@@ -521,8 +521,8 @@ $('#f').addEventListener('submit', async e => {
     if (eu.papel === 'yvx') { eu.sem_quali = true; $('#b-crm').hidden = true; $('#b-crm').style.display = 'none'; $('#b-sair').hidden = false; $('#b-sair').onclick = async () => { await sb.auth.signOut(); location.replace('./'); }; }
     EU = eu; if (eu.sem_quali) { OPON = false; $('#b-meus').parentElement.hidden = true; } document.body.hidden = false; servidor(); setInterval(servidor, 90000);
     if (!eu.sem_quali) { try {
-      const hoje = new Date().toISOString().slice(0, 10);
-      if (localStorage.getItem('xyz_camp_aum') !== hoje) {
+      const hoje = new Date().toISOString().slice(0, 10), campKey = 'xyz_camp2_' + session.user.id;
+      if (localStorage.getItem(campKey) !== hoje) {
         const el = document.createElement('div');
         el.style.cssText = 'margin:12px 0;padding:14px 38px 14px 16px;border-radius:14px;background:linear-gradient(135deg,#15803d,#22c55e);color:#04130a;position:relative;box-shadow:0 4px 18px rgba(34,197,94,.35)';
         const _n = (eu.nome || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/)[0];
@@ -532,7 +532,7 @@ $('#f').addEventListener('submit', async e => {
           : _btn + '<div style="font-size:16px;font-weight:800;margin-bottom:4px">🎯 FOCO DA MANHÃ: AUMENTO DE MARGEM</div><div style="font-weight:600">A campanha começa às <b>11h</b>. Trabalhe as oportunidades de aumento de cima pra baixo.</div><div style="margin-top:6px;font-size:15px;font-weight:700">🏆 Meta de hoje: 30 propostas de aumento <b>ASSINADAS</b> = <b>R$ 100 de bônus</b></div>';
         const alvo = document.getElementById('saida');
         alvo.parentNode.insertBefore(el, alvo);
-        el.querySelector('button').onclick = () => { localStorage.setItem('xyz_camp_aum', hoje); el.remove(); };
+        el.querySelector('button').onclick = () => { localStorage.setItem(campKey, hoje); el.remove(); };
       }
     } catch (e) {} }
     const q = new URLSearchParams(location.search).get('cpf'); if (q && so(q).length === 11) { $('#cpf').value = fmtCPF(q); $('#f').requestSubmit(); }
