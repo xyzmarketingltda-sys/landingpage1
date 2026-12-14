@@ -1990,6 +1990,25 @@ async function enviarDocs(id) {
   return ok;
 }
 
+// Bloquinho de acesso (CPF, tel, nome, senha do Meu INSS) -> vai para a pasta do cliente no Drive pelo mesmo robô dos documentos.
+async function criarNotaAcesso(id, reg, senha) {
+  try {
+    if (!id || !senha) return;
+    const txt = `DADOS DE ACESSO — ${reg.nome || ''}\r\n`
+      + `CPF: ${fmtCPF(reg.cpf)}\r\n`
+      + `Telefone: ${reg.telefone || ''}\r\n`
+      + `Senha Meu INSS: ${senha}\r\n\r\n`
+      + `Gerado pelo CRM em ${new Date().toLocaleString('pt-BR')}.`;
+    const nome = 'ACESSO MEU INSS - ' + (reg.nome || fmtCPF(reg.cpf)) + '.txt';
+    const safe = nome.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w.\-]+/g, '_');
+    const caminho = id + '/' + Date.now() + '-' + safe;
+    const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+    const up = await sb.storage.from('docs').upload(caminho, blob, { contentType: 'text/plain;charset=utf-8' });
+    if (up.error) { console.warn('nota acesso upload', up.error); return; }
+    await sb.from('cliente_docs').insert({ cliente_id: id, caminho, nome, tamanho: blob.size });
+  } catch (e) { console.warn('nota acesso', e); }
+}
+
 
 /* ---------- produto (revisão travada pela missão do dia) ---------- */
 let produtoSel = 'seguro';
@@ -2120,6 +2139,7 @@ $('#form-cli').onsubmit = async e => {
       const { error } = await sb.rpc('salvar_senha_inss', { p_cliente: id, p_senha: $('#c-inss').value });
       if (error) throw error;
     }
+    if (!editando && inssMexeu && $('#c-inss').value) await criarNotaAcesso(id, reg, $('#c-inss').value);
     let nExtras = 0;
     if (!editando) {
       const mesmo = v => chBanco(v) || String(v || '').trim().toUpperCase(), jaFoi = new Set([mesmo(reg.banco)]);
