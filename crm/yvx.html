@@ -516,7 +516,7 @@ $('#f').addEventListener('submit', async e => {
 (async () => {
   try {
     const { data: { session } } = await sb.auth.getSession(); if (!session) throw 0;
-    const { data: eu } = await sb.from('perfis').select('papel,ativo,sem_quali').eq('id', session.user.id).single();
+    const { data: eu } = await sb.from('perfis').select('papel,ativo,sem_quali,nome').eq('id', session.user.id).single();
     if (!eu || !eu.ativo || !['admin', 'atendente', 'yvx'].includes(eu.papel)) throw 0;
     if (eu.papel === 'yvx') { eu.sem_quali = true; $('#b-crm').hidden = true; $('#b-crm').style.display = 'none'; $('#b-sair').hidden = false; $('#b-sair').onclick = async () => { await sb.auth.signOut(); location.replace('./'); }; }
     EU = eu; if (eu.sem_quali) { OPON = false; $('#b-meus').parentElement.hidden = true; } document.body.hidden = false; servidor(); setInterval(servidor, 90000);
@@ -525,10 +525,11 @@ $('#f').addEventListener('submit', async e => {
       if (localStorage.getItem('xyz_camp_aum') !== hoje) {
         const el = document.createElement('div');
         el.style.cssText = 'margin:12px 0;padding:14px 38px 14px 16px;border-radius:14px;background:linear-gradient(135deg,#15803d,#22c55e);color:#04130a;position:relative;box-shadow:0 4px 18px rgba(34,197,94,.35)';
-        el.innerHTML = '<button type="button" aria-label="fechar" style="position:absolute;top:6px;right:10px;background:transparent;border:0;color:#04130a;font-size:20px;font-weight:800;cursor:pointer;line-height:1">×</button>'
-          + '<div style="font-size:16px;font-weight:800;margin-bottom:4px">🎯 FOCO DA MANHÃ: AUMENTO DE MARGEM</div>'
-          + '<div style="font-weight:600">A campanha começa às <b>11h</b>. Trabalhe as oportunidades de aumento de cima pra baixo.</div>'
-          + '<div style="margin-top:6px;font-size:15px;font-weight:700">🏆 Meta de hoje: 30 propostas de aumento <b>ASSINADAS</b> = <b>R$ 100 de bônus</b></div>';
+        const _n = (eu.nome || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/)[0];
+        const _btn = '<button type="button" aria-label="fechar" style="position:absolute;top:6px;right:10px;background:transparent;border:0;color:#04130a;font-size:20px;font-weight:800;cursor:pointer;line-height:1">×</button>';
+        el.innerHTML = _n === 'vivian'
+          ? _btn + '<div style="font-size:16px;font-weight:800;margin-bottom:4px">📌 FOCO NA REPESCAGEM</div><div style="font-weight:600">A campanha começa às <b>11h</b>.</div>'
+          : _btn + '<div style="font-size:16px;font-weight:800;margin-bottom:4px">🎯 FOCO DA MANHÃ: AUMENTO DE MARGEM</div><div style="font-weight:600">A campanha começa às <b>11h</b>. Trabalhe as oportunidades de aumento de cima pra baixo.</div><div style="margin-top:6px;font-size:15px;font-weight:700">🏆 Meta de hoje: 30 propostas de aumento <b>ASSINADAS</b> = <b>R$ 100 de bônus</b></div>';
         const alvo = document.getElementById('saida');
         alvo.parentNode.insertBefore(el, alvo);
         el.querySelector('button').onclick = () => { localStorage.setItem('xyz_camp_aum', hoje); el.remove(); };
