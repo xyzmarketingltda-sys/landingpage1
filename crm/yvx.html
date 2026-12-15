@@ -475,7 +475,19 @@ function meusHTML() {
     }
     const fb = q ? `<button type="button" data-feito="${x.cpf}" title="o cliente já assinou/já fez: tira da lista" style="padding:4px 10px;border-radius:999px;background:transparent;color:#9ca3af;border:1px solid #4b5563;font-weight:700;font-size:11px;cursor:pointer">🗑 tirar</button><button type="button" data-errado="${x.cpf}" title="número errado / não tem WhatsApp: tira da lista" style="padding:4px 10px;border-radius:999px;background:transparent;color:#fbbf24;border:1px solid #92400e;font-weight:700;font-size:11px;cursor:pointer">☎ nº errado</button>` : '';
     return `<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:2px 0 4px 10px;font-size:12px"><span style="color:${f[1]};font-weight:700">Quali: ${f[0]}</span><span class="sub">${esc(q.status || '')}${q.status_em ? ' · ' + new Date(q.status_em).toLocaleDateString('pt-BR') : ''}</span>${wa}${fb}</div>`; };
-  h += L.length ? L.map(x => `<button type="button" data-cpf="${x.cpf}" style="display:flex;width:100%;gap:10px;align-items:center;flex-wrap:wrap;text-align:left;margin-top:6px"><b style="flex:1;min-width:150px">${esc(x.nome || fmtCPF(x.cpf))}</b>${EU.papel === 'admin' && x.atendente ? `<span class="sub">${esc(x.atendente)}</span>` : ''}<span class="sub">${MF === 'port' ? x.fecha + ' contrato(s)' : MF === 'novo' ? 'margem livre ' + brl(+x.margem || 0) : 'parcela ' + brl(+x.aum_margem) + '/mês'}</span><span style="color:#fde68a;font-weight:700">${brl(val[MF](x))}</span></button>${qLinha(x)}`).join('') : '<div class="sub">Nenhum cliente nesta lista.</div>';
+  const cardHTML = x => `<button type="button" data-cpf="${x.cpf}" style="display:flex;width:100%;gap:10px;align-items:center;flex-wrap:wrap;text-align:left;margin-top:6px"><b style="flex:1;min-width:150px">${esc(x.nome || fmtCPF(x.cpf))}</b>${EU.papel === 'admin' && x.atendente ? `<span class="sub">${esc(x.atendente)}</span>` : ''}<span class="sub">${MF === 'port' ? x.fecha + ' contrato(s)' : MF === 'novo' ? 'margem livre ' + brl(+x.margem || 0) : 'parcela ' + brl(+x.aum_margem) + '/mês'}</span><span style="color:#fde68a;font-weight:700">${brl(val[MF](x))}</span></button>${qLinha(x)}`;
+  if (MF === 'aum') {
+    // Separa o que ainda é PRA DIGITAR do que JÁ FOI DIGITADO (só falta assinar), pra equipe não digitar duplicado
+    const tem6 = x => (x.quali || []).some(q => q.operacao_cod === 6) || (x.qlink && x.qlink.link);
+    const paraDig = L.filter(x => !tem6(x)), jaDig = L.filter(tem6);
+    const sec = (titulo, cor, arr, aviso) => arr.length ? `<div style="margin-top:14px;font-weight:800;color:${cor};font-size:13px">${titulo} (${arr.length})</div><div class="sub" style="margin:2px 0 2px">${aviso}</div>` + arr.map(cardHTML).join('') : '';
+    h += L.length
+      ? (sec('✍️ PARA DIGITAR', '#86efac', paraDig, 'Clientes com margem que ainda NÃO foram digitados — esses sim, digitar.')
+         + sec('📲 JÁ DIGITADO · só falta o cliente ASSINAR', '#fde68a', jaDig, '⚠️ NÃO digitar de novo (gera proposta duplicada na Quali). Só mandar o link no WhatsApp e cobrar a assinatura.'))
+      : '<div class="sub">Nenhum cliente nesta lista.</div>';
+  } else {
+    h += L.length ? L.map(cardHTML).join('') : '<div class="sub">Nenhum cliente nesta lista.</div>';
+  }
   return h + '</div>'; }
 $('#b-meus').addEventListener('click', async () => { const b = $('#b-meus'); b.disabled = true;
   try { if (!MEUS) { const { data, error } = await sb.rpc('yvx_minhas_oportunidades'); if (error) { toast('Não consegui carregar'); return; } MEUS = data || []; try { QLINK = (await sb.rpc('quali_link')).data || ''; } catch (e) {} }
