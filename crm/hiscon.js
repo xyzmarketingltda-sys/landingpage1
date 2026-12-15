@@ -380,6 +380,10 @@
       if (/(?:parcelas?|presta[çc](?:[ãa]o|[õo]es)|mensalidades?)\s+d[oe]\s*$/i.test(antes2)) continue;   // "valor da parcela do seguro" e "quantidade de parcelas do seguro" não são o prêmio
       if (/\(\s*\)\s*SIM\s*\(\s*X\s*\)\s*N[ÃA]O/i.test(T.slice(ini, ini + 80))) continue;   // marcado "NÃO" no quadro         // "IOF do seguro" etc.
       if (/^[^\d]{0,40}0,00\s*%/.test(trecho.slice(m[0].length))) continue;      // valor em branco e 0,00% do total: seguro não contratado
+      // "Seguro" como termo de uma fórmula entre parênteses (Bradesco): "(Valor Liberado/Solicitado + IOF Total + Seguro) R$ 882,04"
+      // — o número que vem depois é um TOTAL do empréstimo, não o prêmio. O seguro de verdade está no quadro "Seguros R$ 0,00".
+      if (/\+\s*$/.test(T.slice(Math.max(0, ini - 20), ini)) || /^\s*\)/.test(T.slice(ini + m[0].length, ini + m[0].length + 3))) continue;
+      if (/^\s*social\b/i.test(T.slice(ini + m[0].length, ini + m[0].length + 12))) continue;   // "Seguro Social" (INSS) não é seguro prestamista
       let n; NUM.lastIndex = 0;
       while ((n = NUM.exec(trecho))) {
         const v = Number(n[1].replace(/\./g, '').replace(',', '.'));
