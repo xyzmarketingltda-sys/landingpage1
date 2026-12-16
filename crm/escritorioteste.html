@@ -4,85 +4,75 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<title>Escritório Virtual Habbo | XYZ</title>
+<title>XYZ Virtual Office</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#02060f;--borda:rgba(30,144,255,.28);--texto:#eaf3ff;--suave:#93a9c9;--azul:#1e90ff;--azul2:#8cc8ff}
+:root{--bg:#0a0a1a;--accent:#00d4ff;--accent2:#0099ff;--text:#eaf3ff;--muted:#667788;--border:rgba(0,212,255,.15)}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{height:100%;background:var(--bg);color:var(--texto);font-family:Inter,system-ui,sans-serif;overflow:hidden}
-header{position:fixed;top:0;left:0;right:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;background:rgba(2,6,15,.85);backdrop-filter:blur(10px);border-bottom:1px solid var(--borda)}
-header h1{font-family:'Press Start 2P',monospace;font-size:12px;letter-spacing:1px;color:var(--azul2);text-shadow:0 0 12px rgba(30,144,255,.8)}
-header .esp{flex:1}
-.btn{background:linear-gradient(135deg,#0052ff,#1e90ff 55%,#00b8ff);border:0;border-radius:10px;padding:9px 14px;font-weight:700;color:#fff;cursor:pointer;font:inherit;font-size:13px;text-decoration:none;white-space:nowrap}
-.btn.sec{background:rgba(9,24,56,.85);border:1px solid var(--borda)}
-#status{font-size:12px;padding:4px 10px;border-radius:8px;font-weight:600}
-#status.on{color:#22c55e;background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3)}
-#status.off{color:#f59e0b;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.3)}
-#habbo-frame{position:fixed;left:0;right:0;top:56px;bottom:0;border:0;width:100%;height:calc(100vh - 56px)}
-#offline{position:fixed;inset:0;top:56px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;background:var(--bg)}
-#offline .icon{font-size:80px;opacity:.4}
-#offline h2{font-family:'Press Start 2P',monospace;font-size:16px;color:var(--azul2);text-shadow:0 0 12px rgba(30,144,255,.5)}
-#offline p{color:var(--suave);font-size:14px;max-width:500px;text-align:center;line-height:1.6}
-#offline .steps{text-align:left;background:rgba(9,24,56,.6);border:1px solid var(--borda);border-radius:14px;padding:20px 24px;font-size:13px;line-height:2}
-#offline .steps code{background:rgba(30,144,255,.15);padding:2px 8px;border-radius:6px;color:var(--azul2);font-family:'Press Start 2P',monospace;font-size:10px}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow:hidden}
+header{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:12px;padding:10px 18px;background:rgba(10,10,26,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+header .logo{font-size:14px;font-weight:800;color:var(--accent);letter-spacing:2px}
+header .sep{width:1px;height:20px;background:var(--border)}
+header .room{color:var(--muted);font-size:12px}
+header .spacer{flex:1}
+.btn{background:linear-gradient(135deg,var(--accent2),var(--accent));border:0;border-radius:8px;padding:7px 14px;font-weight:700;color:#fff;cursor:pointer;font:inherit;font-size:12px;text-decoration:none;white-space:nowrap;transition:transform .15s}
+.btn:hover{transform:scale(1.03)}
+.btn.sec{background:rgba(0,212,255,.08);border:1px solid var(--border);color:var(--accent)}
+#status{font-size:11px;padding:4px 10px;border-radius:6px;font-weight:600}
+#status.on{color:#22c55e;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2)}
+#status.off{color:#f59e0b;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)}
+#client-frame{position:fixed;left:0;right:0;top:44px;bottom:0;border:0;width:100%;height:calc(100vh - 44px);background:#000}
+#offline{position:fixed;inset:0;top:44px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;background:linear-gradient(135deg,#0a0a1a,#141432,#0a0a1a)}
+#offline .icon{font-size:64px;opacity:.35}
+#offline h2{font-size:22px;font-weight:800;color:var(--accent);letter-spacing:2px}
+#offline p{color:var(--muted);font-size:13px;max-width:450px;text-align:center;line-height:1.7}
+#offline .box{background:rgba(0,212,255,.04);border:1px solid var(--border);border-radius:14px;padding:20px 28px;font-size:13px;line-height:2.2;color:#8899aa}
+#offline .box code{background:rgba(0,212,255,.1);padding:2px 8px;border-radius:5px;color:var(--accent);font-size:11px;font-weight:600}
+#offline .box strong{color:var(--accent)}
 </style>
 </head>
 <body>
-
 <header>
   <a class="btn sec" href="./">← CRM</a>
-  <h1>HABBO XYZ</h1>
-  <div class="esp"></div>
+  <div class="sep"></div>
+  <span class="logo">XYZ OFFICE</span>
+  <span class="room">Virtual Office</span>
+  <span class="spacer"></span>
   <span id="status" class="off">verificando...</span>
-  <a class="btn sec" href="escritorio.html">🏢 Escritório 3D</a>
+  <a class="btn sec" href="escritorio.html">Escritório 3D</a>
 </header>
-
-<iframe id="habbo-frame" src="about:blank" style="display:none" allow="autoplay; fullscreen"></iframe>
-
+<iframe id="client-frame" src="about:blank" style="display:none" allow="autoplay; fullscreen"></iframe>
 <div id="offline">
-  <div class="icon">🏨</div>
-  <h2>HABBO HOTEL XYZ</h2>
-  <p>O escritório virtual estilo Habbo Hotel roda no computador do escritório. Quando o servidor estiver ligado, o hotel aparece aqui automaticamente.</p>
-  <div class="steps">
-    <strong style="color:var(--azul2)">Para ligar o hotel:</strong><br>
+  <div class="icon">🏢</div>
+  <h2>XYZ VIRTUAL OFFICE</h2>
+  <p>O escritório virtual roda no computador do escritório. Quando o servidor estiver ligado, ele aparece aqui automaticamente.</p>
+  <div class="box">
+    <strong>Para ligar:</strong><br>
     1. Ligue o computador do escritório<br>
-    2. Execute <code>iniciar-tudo.bat</code> (inicia MariaDB + Arcturus)<br>
-    3. Execute <code>iniciar-web.bat</code> (inicia o cliente web)<br>
-    4. Volte aqui e o hotel vai carregar!
+    2. Execute <code>iniciar-tudo.bat</code> → MariaDB + Arcturus<br>
+    3. Execute <code>iniciar-web.bat</code> → Cliente web<br>
+    4. Volte aqui — carrega sozinho!
   </div>
 </div>
-
 <script>
-const HABBO_URL = 'http://localhost:3001';
-const frame = document.getElementById('habbo-frame');
-const offline = document.getElementById('offline');
-const status = document.getElementById('status');
-
-async function checkServer() {
-  try {
-    const r = await fetch(HABBO_URL, { mode: 'no-cors', cache: 'no-store' });
-    frame.src = HABBO_URL;
-    frame.style.display = 'block';
-    offline.style.display = 'none';
-    status.textContent = 'ONLINE';
-    status.className = 'on';
-    return true;
-  } catch (e) {
-    frame.style.display = 'none';
-    offline.style.display = 'flex';
-    status.textContent = 'OFFLINE';
-    status.className = 'off';
-    return false;
+const SERVER='http://localhost:3001';
+const frame=document.getElementById('client-frame');
+const offline=document.getElementById('offline');
+const status=document.getElementById('status');
+let loaded=false;
+async function check(){
+  try{
+    const r=await fetch(SERVER+'/renderer-config.json',{cache:'no-store'});
+    if(!r.ok)throw 0;
+    if(!loaded){frame.src=SERVER;frame.style.display='block';offline.style.display='none';loaded=true}
+    status.textContent='ONLINE';status.className='on';
+  }catch(e){
+    if(loaded){frame.style.display='none';offline.style.display='flex';loaded=false}
+    status.textContent='OFFLINE';status.className='off';
   }
 }
-
-async function loop() {
-  const online = await checkServer();
-  if (!online) setTimeout(loop, 10000);
-}
-loop();
+check();setInterval(check,8000);
 </script>
-
 </body>
 </html>
