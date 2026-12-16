@@ -982,7 +982,7 @@ function kitChips(c) {
   const tip = KIT.map(([k, n]) => (c.kit[k] ? '✔ ' : '✖ ') + nomeItem(k, n)).join('\n') + '\n\n' + (rev ? notaRev : '"Contrato do banco" é o contrato do empréstimo (onde aparece o seguro), não o contrato assinado pelo cliente no ZapSign.') + (c.kit_em ? '\nconferido em ' + new Date(c.kit_em).toLocaleString('pt-BR') + ' · o robô confere de novo a cada 10 min' : '');
   const admin = eu && eu.papel === 'admin';
   const itens = admin ? falta.map(f => `<a href="#" data-kitm="${c.id}:${f[0]}" title="Está na pasta e o robô não reconheceu? Clique para marcar ${f[1]} como conferido por você" style="color:#fde68a;text-decoration:underline dotted">${nomeItem(f[0], f[1])}</a>`).join(', ') : esc(falta.map(f => nomeItem(f[0], f[1])).join(', '));
-  return `<span title="${esc(tip)}" style="white-space:nowrap;color:#fde68a;font-size:12px">⚠️ falta ${itens}</span>`;
+  return `<span title="${esc(tip)}" style="display:inline-block;max-width:220px;white-space:normal;line-height:1.3;color:#fde68a;font-size:12px">⚠️ falta ${itens}</span>`;
 }
 // admin conferiu com os próprios olhos: marca o item (o robô não desmarca depois)
 document.addEventListener('click', async e => {
