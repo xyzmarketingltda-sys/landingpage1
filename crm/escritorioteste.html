@@ -47,16 +47,14 @@ header .esp{flex:1}
   <div class="steps">
     <strong style="color:var(--azul2)">Para ligar o hotel:</strong><br>
     1. Ligue o computador do escritório<br>
-    2. Execute o <code>iniciar-habbo.bat</code> na área de trabalho<br>
-    3. Aguarde o Docker iniciar (~30s)<br>
-    4. Volte aqui e o hotel vai carregar!<br><br>
-    <strong style="color:var(--azul2)">Primeira vez?</strong><br>
-    Execute o <code>setup-habbo.ps1</code> como Admin no PowerShell
+    2. Execute <code>iniciar-tudo.bat</code> (inicia MariaDB + Arcturus)<br>
+    3. Execute <code>iniciar-web.bat</code> (inicia o cliente web)<br>
+    4. Volte aqui e o hotel vai carregar!
   </div>
 </div>
 
 <script>
-const HABBO_URL = 'http://localhost:3000';
+const HABBO_URL = 'http://localhost:3001';
 const frame = document.getElementById('habbo-frame');
 const offline = document.getElementById('offline');
 const status = document.getElementById('status');
