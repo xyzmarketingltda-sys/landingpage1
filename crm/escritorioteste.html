@@ -22,14 +22,20 @@ header .spacer{flex:1}
 #status{font-size:11px;padding:4px 10px;border-radius:6px;font-weight:600}
 #status.on{color:#22c55e;background:rgba(34,197,94,.1);border:1px solid rgba(34,197,94,.2)}
 #status.off{color:#f59e0b;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.2)}
-#client-frame{position:fixed;left:0;right:0;top:44px;bottom:0;border:0;width:100%;height:calc(100vh - 44px);background:#000}
-#offline{position:fixed;inset:0;top:44px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:24px;background:linear-gradient(135deg,#0a0a1a,#141432,#0a0a1a)}
-#offline .icon{font-size:64px;opacity:.35}
-#offline h2{font-size:22px;font-weight:800;color:var(--accent);letter-spacing:2px}
-#offline p{color:var(--muted);font-size:13px;max-width:450px;text-align:center;line-height:1.7}
-#offline .box{background:rgba(0,212,255,.04);border:1px solid var(--border);border-radius:14px;padding:20px 28px;font-size:13px;line-height:2.2;color:#8899aa}
-#offline .box code{background:rgba(0,212,255,.1);padding:2px 8px;border-radius:5px;color:var(--accent);font-size:11px;font-weight:600}
-#offline .box strong{color:var(--accent)}
+#client-frame{position:fixed;left:0;right:0;top:44px;bottom:0;border:0;width:100%;height:calc(100vh - 44px);background:#000;display:none}
+.screen{position:fixed;inset:0;top:44px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;background:linear-gradient(135deg,#0a0a1a,#141432,#0a0a1a);text-align:center;padding:20px}
+.screen .icon{font-size:60px;opacity:.4}
+.screen h2{font-size:22px;font-weight:800;color:var(--accent);letter-spacing:2px}
+.screen p{color:var(--muted);font-size:13px;max-width:460px;line-height:1.7}
+.names{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;max-width:420px}
+.name-btn{background:rgba(0,212,255,.06);border:1px solid var(--border);color:var(--text);padding:12px 22px;border-radius:12px;font-size:15px;font-weight:600;cursor:pointer;transition:all .15s}
+.name-btn:hover{background:linear-gradient(135deg,var(--accent2),var(--accent));color:#fff;transform:translateY(-2px)}
+.login-input{display:flex;gap:8px;margin-top:6px}
+.login-input input{padding:11px 16px;background:#12122a;border:1px solid var(--border);border-radius:10px;color:#eee;font-size:14px;outline:none;width:200px}
+.login-input input:focus{border-color:var(--accent)}
+.box{background:rgba(0,212,255,.04);border:1px solid var(--border);border-radius:14px;padding:18px 26px;font-size:13px;line-height:2.1;color:#8899aa}
+.box code{background:rgba(0,212,255,.1);padding:2px 8px;border-radius:5px;color:var(--accent);font-size:11px;font-weight:600}
+.box strong{color:var(--accent)}
 </style>
 </head>
 <body>
@@ -37,39 +43,79 @@ header .spacer{flex:1}
   <a class="btn sec" href="./">← CRM</a>
   <div class="sep"></div>
   <span class="logo">XYZ OFFICE</span>
-  <span class="room">Virtual Office</span>
+  <span class="room">Escritório Virtual</span>
   <span class="spacer"></span>
   <span id="status" class="off">verificando...</span>
   <a class="btn sec" href="escritorio.html">Escritório 3D</a>
 </header>
-<iframe id="client-frame" src="about:blank" style="display:none" allow="autoplay; fullscreen"></iframe>
-<div id="offline">
+
+<iframe id="client-frame" src="about:blank" allow="autoplay; fullscreen"></iframe>
+
+<!-- Login screen (server online) -->
+<div id="login" class="screen" style="display:none">
   <div class="icon">🏢</div>
   <h2>XYZ VIRTUAL OFFICE</h2>
-  <p>O escritório virtual roda no computador do escritório. Quando o servidor estiver ligado, ele aparece aqui automaticamente.</p>
+  <p>Escolha seu nome para entrar no escritório:</p>
+  <div class="names" id="names"></div>
+  <div class="login-input">
+    <input type="text" id="custom-name" placeholder="ou digite outro nome" maxlength="20" autocomplete="off">
+    <button class="btn" onclick="entrarCustom()">Entrar</button>
+  </div>
+</div>
+
+<!-- Offline screen -->
+<div id="offline" class="screen">
+  <div class="icon">💤</div>
+  <h2>ESCRITÓRIO OFFLINE</h2>
+  <p>O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.</p>
   <div class="box">
     <strong>Para ligar:</strong><br>
     1. Ligue o computador do escritório<br>
-    2. Execute <code>iniciar-tudo.bat</code> → MariaDB + Arcturus<br>
-    3. Execute <code>iniciar-web.bat</code> → Cliente web<br>
+    2. Execute <code>iniciar-tudo.bat</code><br>
+    3. Execute <code>iniciar-web.bat</code><br>
     4. Volte aqui — carrega sozinho!
   </div>
 </div>
+
 <script>
 const SERVER='http://localhost:3001';
+// Equipe: cada nome tem seu ticket SSO fixo (= nome em minúsculo)
+const EQUIPE=['Lucas','Andressa','Rina','Julia','Vivian'];
 const frame=document.getElementById('client-frame');
+const login=document.getElementById('login');
 const offline=document.getElementById('offline');
 const status=document.getElementById('status');
-let loaded=false;
+let online=false, entered=false;
+
+// Monta os botões da equipe
+document.getElementById('names').innerHTML = EQUIPE.map(n=>
+  `<button class="name-btn" onclick="entrar('${n.toLowerCase()}')">${n}</button>`
+).join('');
+
+function entrar(ticket){
+  frame.src = SERVER + '/?sso=' + encodeURIComponent(ticket);
+  frame.style.display='block';
+  login.style.display='none';
+  offline.style.display='none';
+  entered=true;
+}
+function entrarCustom(){
+  const v=document.getElementById('custom-name').value.trim().toLowerCase();
+  if(v.length>=2) entrar(v);
+}
+document.getElementById('custom-name')?.addEventListener('keydown',e=>{if(e.key==='Enter')entrarCustom()});
+
 async function check(){
   try{
     const r=await fetch(SERVER+'/renderer-config.json',{cache:'no-store'});
     if(!r.ok)throw 0;
-    if(!loaded){frame.src=SERVER;frame.style.display='block';offline.style.display='none';loaded=true}
+    online=true;
     status.textContent='ONLINE';status.className='on';
+    if(!entered){login.style.display='flex';offline.style.display='none';}
   }catch(e){
-    if(loaded){frame.style.display='none';offline.style.display='flex';loaded=false}
+    online=false;
     status.textContent='OFFLINE';status.className='off';
+    if(!entered){offline.style.display='flex';login.style.display='none';}
   }
 }
 check();setInterval(check,8000);
