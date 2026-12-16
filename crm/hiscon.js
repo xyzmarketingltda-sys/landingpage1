@@ -390,6 +390,8 @@
         const antes = trecho.slice(Math.max(0, n.index - 18), n.index);
         if (/IOF|CET|juros/i.test(antes)) continue;
         const meio = trecho.slice(m[0].length, n.index);
+        if (/sorteio|loteria/i.test(meio)) break;                  // prêmio de SORTEIO/loteria é o que o cliente pode GANHAR, não um custo (BMG: "Sorteio Mensal R$ 3.000")
+        if (/restitu|m[íi]nim/i.test(meio)) break;                 // "valor mínimo a ser restituído" não é o prêmio do seguro (BMG: "restituído no valor mínimo de R$ 20")
         if (/\.\s+[A-ZÀ-Ú]|\b(declar|autoriz|poder|ser[áa]|caso|cl[áa]usula|termo)/i.test(meio) || meio.split(/\s+/).length > 9) break; // texto de cláusula, não valor
         if (v === 0) break;                                        // valor zerado = não contratado
         if (v > 0) { achados.push({ v, trecho: trecho.slice(0, n.index + n[0].length).trim() }); break; }
@@ -436,6 +438,12 @@
       while ((mq = RX.exec(T))) { if (!pri) pri = mq; if (em && mq[1] === em) { certo = mq; break; } }
       const mm = certo || pri, v = mm ? Number(mm[2].replace(/\./g, '').replace(',', '.')) : 0;
       if (v > 0) r.seguro.push({ v, trecho: 'Tabela · Valor do Prêmio do Seguro R$ ' + mm[2] + ' (' + mm[1] + ')' });
+    }
+    // BMG e parecidos: "3.6.6. Prêmio do Seguro Prestamista, se contratado (se financiado): R$ 144,84" — valor único, com o % numa coluna no meio (roda DEPOIS do QI, que tem tabela)
+    if (!semSeguro && !r.seguro.length) {
+      const mpr = T.match(/pr[êe]mio\s+(?:total\s+)?d[oe]\s+seguro(?:\s+prestamista)?.{0,70}?R\$\s*(\d{1,3}(?:\.\d{3})*,\d{2})/i);
+      const v = mpr ? Number(mpr[1].replace(/\./g, '').replace(',', '.')) : 0;
+      if (v > 0) r.seguro.push({ v, trecho: 'Prêmio do Seguro Prestamista · R$ ' + mpr[1] });
     }
     // PDFs que quebram palavras ("Prestam ista", "Seg uro"): tenta no texto sem espaços
     if (!semSeguro && !r.seguro.length) {
