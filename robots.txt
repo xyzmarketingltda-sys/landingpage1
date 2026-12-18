@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /crm/
+Disallow: /controle/
+Disallow: /app/
+Sitemap: https://xyzmarketing.com.br/sitemap.xml
