@@ -113,6 +113,7 @@ document.getElementById('custom-name')?.addEventListener('keydown',e=>{if(e.key=
 async function responde(base){
   try{const r=await fetch(base+'/renderer-config.json',{cache:'no-store'});return r.ok;}catch(e){return false;}
 }
+let TICKET=null, semAcesso=false;
 async function tunel(){
   if(!sb)return null;
   try{
@@ -120,31 +121,28 @@ async function tunel(){
     if(!session){semLogin=true;return null;}
     semLogin=false;
     const {data,error}=await sb.rpc('office_tunnel_get');
-    if(error||!data||!data.url)return null;
-    return data.url;
+    if(error||!data)return null;
+    TICKET=data.ticket||null; semAcesso=!TICKET;
+    return data.url||null;
   }catch(e){return null;}
+}
+function aviso(tit,st,msg){
+  document.getElementById('off-tit').textContent=tit;
+  status.textContent=st;status.className='off';
+  document.getElementById('off-msg').innerHTML=msg;
+  offline.style.display='flex';login.style.display='none';
 }
 async function check(){
   if(entered)return;
+  const u=await tunel();
+  if(semLogin){aviso('FAÇA LOGIN NO CRM','SEM LOGIN','Você não está logado no CRM neste navegador. <a class="btn" style="display:inline-block;margin-top:10px" href="./">Entrar no CRM</a><br>Depois de entrar, volte para esta página.');return;}
+  if(semAcesso){aviso('ACESSO AINDA NÃO LIBERADO','SEM ACESSO','Seu usuário ainda não tem personagem no escritório virtual. Fale com o Lucas.');return;}
   let ok=await responde(LOCAL);
   if(ok){SERVER=LOCAL;}
-  else{
-    const u=await tunel();
-    if(u&&await responde(u)){SERVER=u;ok=true;}
-  }
+  else if(u&&await responde(u)){SERVER=u;ok=true;}
   online=ok;
-  if(ok){
-    status.textContent='ONLINE';status.className='on';
-    login.style.display='flex';offline.style.display='none';
-  }else{
-    status.textContent='OFFLINE';status.className='off';
-    offline.style.display='flex';login.style.display='none';
-    document.getElementById('off-tit').textContent=semLogin?'FAÇA LOGIN NO CRM':'ESCRITÓRIO OFFLINE';
-    status.textContent=semLogin?'SEM LOGIN':'OFFLINE';
-    document.getElementById('off-msg').innerHTML=semLogin
-      ?'Você não está logado no CRM neste navegador. <a class="btn" style="display:inline-block;margin-top:10px" href="./">Entrar no CRM</a><br>Depois de entrar, volte para esta página.'
-      :'O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.';
-  }
+  if(ok){status.textContent='ONLINE';status.className='on';entrar(TICKET);}
+  else aviso('ESCRITÓRIO OFFLINE','OFFLINE','O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.');
 }
 check();setInterval(check,8000);
 </script>
