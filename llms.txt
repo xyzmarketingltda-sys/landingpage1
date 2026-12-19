@@ -1,6 +1,6 @@
 # XYZ Marketing
 
-> Agência de marketing, propaganda e publicidade com sede em Taubaté-SP, Brasil. Atende empresas das 39 cidades do Vale do Paraíba, Litoral Norte e Serra da Mantiqueira.
+> Agência de marketing, propaganda e publicidade com sede em Taubaté-SP, Brasil. Atende empresas de todo o Brasil de forma online e, presencialmente, as 39 cidades do Vale do Paraíba, Litoral Norte e Serra da Mantiqueira.
 
 - Razão social: XYZ Marketing LTDA (CNPJ 46.643.124/0001-96)
 - Endereço: Rua João Cardoso Sobrinho, 41, Vila das Jabuticabeiras, Taubaté-SP, 12030-740
@@ -41,15 +41,19 @@
 - [Atendimento e automação no WhatsApp](https://xyzmarketing.com.br/agencia-de-marketing/atendimento-whatsapp): Atendimento rápido no WhatsApp, com mensagens automáticas e organização dos contatos.
 - [Automação de marketing e CRM](https://xyzmarketing.com.br/agencia-de-marketing/automacao-de-marketing): Funil de vendas organizado, do primeiro contato ao fechamento.
 - [E-mail marketing](https://xyzmarketing.com.br/agencia-de-marketing/email-marketing): Campanhas de e-mail para vender mais para quem já conhece a sua empresa.
+- [Inbound marketing](https://xyzmarketing.com.br/agencia-de-marketing/inbound-marketing): Conteúdo, páginas e automação que atraem o cliente certo e o levam até o comercial no momento da compra.
 - [Plano de marketing e consultoria](https://xyzmarketing.com.br/agencia-de-marketing/plano-de-marketing): Diagnóstico e plano de marketing com metas, canais e verba para crescer.
 - [Branding e posicionamento de marca](https://xyzmarketing.com.br/agencia-de-marketing/branding): Uma marca que as pessoas reconhecem, lembram e escolhem.
+- [Consultoria de marketing](https://xyzmarketing.com.br/agencia-de-marketing/consultoria-de-marketing): Diagnóstico do seu marketing e um plano claro do que fazer, em que ordem e com qual verba.
 
 ## Guias
 - [Como divulgar minha empresa no Google e nas redes sociais](https://xyzmarketing.com.br/agencia-de-marketing/divulgar-minha-empresa)
 - [Contratar agência de marketing digital: o que avaliar e quanto custa](https://xyzmarketing.com.br/agencia-de-marketing/contratar-agencia-de-marketing)
-- [Agência de publicidade e propaganda no Vale do Paraíba](https://xyzmarketing.com.br/agencia-de-marketing/publicidade-e-propaganda)
+- [Agência de publicidade e propaganda](https://xyzmarketing.com.br/agencia-de-marketing/publicidade-e-propaganda)
 - [Como aparecer no Google: Maps, busca e anúncios](https://xyzmarketing.com.br/agencia-de-marketing/como-aparecer-no-google)
 - [Como anunciar no Google Ads: o que você precisa para começar](https://xyzmarketing.com.br/agencia-de-marketing/como-anunciar-no-google)
 - [Como anunciar no Instagram e no Facebook: turbinar ou usar o Gerenciador?](https://xyzmarketing.com.br/agencia-de-marketing/como-anunciar-no-instagram)
 - [Tráfego pago: o que é e como funciona](https://xyzmarketing.com.br/agencia-de-marketing/trafego-pago-como-funciona)
 - [Como criar o Google Meu Negócio (Perfil da Empresa no Google)](https://xyzmarketing.com.br/agencia-de-marketing/google-meu-negocio-como-criar)
+- [Quanto custa uma agência de marketing digital](https://xyzmarketing.com.br/agencia-de-marketing/quanto-custa-uma-agencia-de-marketing)
+- [Quanto custa tráfego pago e um gestor de tráfego](https://xyzmarketing.com.br/agencia-de-marketing/quanto-custa-trafego-pago)
