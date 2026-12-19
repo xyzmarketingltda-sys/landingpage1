@@ -546,7 +546,7 @@ $('#f').addEventListener('submit', async e => {
     EU = eu; if (eu.sem_quali) { OPON = false; $('#b-meus').parentElement.hidden = true; } document.body.hidden = false; servidor(); setInterval(servidor, 90000);
     if (!eu.sem_quali) { try {
       const hoje = new Date().toISOString().slice(0, 10), campKey = 'xyz_camp2_' + session.user.id;
-      if (localStorage.getItem(campKey) !== hoje) {
+      if (false) {   /* banner de campanha (11h / meta 30) removido a pedido do Lucas */
         const el = document.createElement('div');
         el.style.cssText = 'margin:12px 0;padding:14px 38px 14px 16px;border-radius:14px;background:linear-gradient(135deg,#15803d,#22c55e);color:#04130a;position:relative;box-shadow:0 4px 18px rgba(34,197,94,.35)';
         const _n = (eu.nome || '').trim().toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').split(/\s+/)[0];
