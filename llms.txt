@@ -1,12 +1,12 @@
 # XYZ Marketing
 
-> Agência de marketing, propaganda e publicidade com sede em Taubaté-SP, Brasil. Atende empresas das 39 cidades do Vale do Paraíba, Litoral Norte e Serra da Mantiqueira, e escritórios de advocacia em todo o Brasil.
+> Agência de marketing, propaganda e publicidade com sede em Taubaté-SP, Brasil. Atende empresas das 39 cidades do Vale do Paraíba, Litoral Norte e Serra da Mantiqueira.
 
 - Razão social: XYZ Marketing LTDA (CNPJ 46.643.124/0001-96)
 - Endereço: Rua João Cardoso Sobrinho, 41, Vila das Jabuticabeiras, Taubaté-SP, 12030-740
 - Atendimento: segunda a sexta, das 9h às 18h
 - WhatsApp e telefone: +55 12 99681-6324
-- Especialidade: marketing para escritórios de advocacia (mais de 300 escritórios atendidos)
+- Mais de 300 empresas atendidas, de todos os segmentos
 
 ## Páginas principais
 - [Página inicial](https://xyzmarketing.com.br/)
@@ -33,7 +33,6 @@
 - [Fotografia para empresas e produtos](https://xyzmarketing.com.br/agencia-de-marketing/fotografia-para-empresas): Fotos de produtos, pratos, equipe e ambiente para site, Instagram e anúncios.
 - [Criação de logomarca](https://xyzmarketing.com.br/agencia-de-marketing/criacao-de-logomarca): Logomarca profissional, com versões para Instagram, fachada, cartão e uniforme.
 - [Identidade visual e logotipo](https://xyzmarketing.com.br/agencia-de-marketing/identidade-visual): Uma marca que passa confiança no Instagram, no site, no anúncio e no cartão de visita.
-- [Branding e posicionamento de marca](https://xyzmarketing.com.br/agencia-de-marketing/branding): Uma marca que as pessoas reconhecem, lembram e escolhem.
 - [Design gráfico](https://xyzmarketing.com.br/agencia-de-marketing/design-grafico): Artes para redes sociais, anúncios, cardápios, apresentações e impressos.
 - [Marketing direto](https://xyzmarketing.com.br/agencia-de-marketing/marketing-direto): Cartas, panfletagem, porta a porta e abordagem nas redes: o marketing que vai até o cliente.
 - [Material gráfico: cartão de visita, panfletos e banners](https://xyzmarketing.com.br/agencia-de-marketing/material-grafico): Cartão de visita, panfletos, banners e adesivos com a cara da sua marca.
@@ -43,7 +42,7 @@
 - [Automação de marketing e CRM](https://xyzmarketing.com.br/agencia-de-marketing/automacao-de-marketing): Funil de vendas organizado, do primeiro contato ao fechamento.
 - [E-mail marketing](https://xyzmarketing.com.br/agencia-de-marketing/email-marketing): Campanhas de e-mail para vender mais para quem já conhece a sua empresa.
 - [Plano de marketing e consultoria](https://xyzmarketing.com.br/agencia-de-marketing/plano-de-marketing): Diagnóstico e plano de marketing com metas, canais e verba para crescer.
-- [Marketing para advogados](https://xyzmarketing.com.br/agencia-de-marketing/marketing-para-advogados): Nossa especialidade: marketing para escritórios de advocacia, com mais de 300 escritórios atendidos.
+- [Branding e posicionamento de marca](https://xyzmarketing.com.br/agencia-de-marketing/branding): Uma marca que as pessoas reconhecem, lembram e escolhem.
 
 ## Guias
 - [Como divulgar minha empresa no Google e nas redes sociais](https://xyzmarketing.com.br/agencia-de-marketing/divulgar-minha-empresa)
