@@ -67,18 +67,23 @@ header .spacer{flex:1}
 <div id="offline" class="screen">
   <div class="icon">💤</div>
   <h2>ESCRITÓRIO OFFLINE</h2>
-  <p>O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.</p>
+  <p id="off-msg">O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.</p>
   <div class="box">
     <strong>Para ligar:</strong><br>
-    1. Ligue o computador do escritório<br>
-    2. Execute <code>iniciar-tudo.bat</code><br>
-    3. Execute <code>iniciar-web.bat</code><br>
-    4. Volte aqui — carrega sozinho!
+    1. Ligue o computador do escritório (o servidor inicia sozinho)<br>
+    2. Se não iniciar, abra <code>Ligar XYZ Office</code> em C:\xyz-office<br>
+    3. Volte aqui — carrega sozinho em cerca de 1 minuto
   </div>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
 <script>
-const SERVER='http://localhost:3001';
+let SERVER='http://localhost:3001';
+const LOCAL='http://localhost:3001';
+const CFG=window.CRM_CONFIG||window.CFG||(typeof CONFIG!=='undefined'?CONFIG:null);
+let sb=null;try{if(CFG&&CFG.SUPABASE_URL)sb=supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_ANON_KEY);}catch(e){}
+let semLogin=false;
 // Equipe: cada nome tem seu ticket SSO fixo (= nome em minúsculo)
 const EQUIPE=['Lucas','Andressa','Rina','Julia','Vivian'];
 const frame=document.getElementById('client-frame');
@@ -105,17 +110,38 @@ function entrarCustom(){
 }
 document.getElementById('custom-name')?.addEventListener('keydown',e=>{if(e.key==='Enter')entrarCustom()});
 
-async function check(){
+async function responde(base){
+  try{const r=await fetch(base+'/renderer-config.json',{cache:'no-store'});return r.ok;}catch(e){return false;}
+}
+async function tunel(){
+  if(!sb)return null;
   try{
-    const r=await fetch(SERVER+'/renderer-config.json',{cache:'no-store'});
-    if(!r.ok)throw 0;
-    online=true;
+    const {data:{session}}=await sb.auth.getSession();
+    if(!session){semLogin=true;return null;}
+    semLogin=false;
+    const {data,error}=await sb.rpc('office_tunnel_get');
+    if(error||!data||!data.url)return null;
+    return data.url;
+  }catch(e){return null;}
+}
+async function check(){
+  if(entered)return;
+  let ok=await responde(LOCAL);
+  if(ok){SERVER=LOCAL;}
+  else{
+    const u=await tunel();
+    if(u&&await responde(u)){SERVER=u;ok=true;}
+  }
+  online=ok;
+  if(ok){
     status.textContent='ONLINE';status.className='on';
-    if(!entered){login.style.display='flex';offline.style.display='none';}
-  }catch(e){
-    online=false;
+    login.style.display='flex';offline.style.display='none';
+  }else{
     status.textContent='OFFLINE';status.className='off';
-    if(!entered){offline.style.display='flex';login.style.display='none';}
+    offline.style.display='flex';login.style.display='none';
+    document.getElementById('off-msg').innerHTML=semLogin
+      ?'Entre no CRM com seu login primeiro e depois volte para esta página.'
+      :'O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.';
   }
 }
 check();setInterval(check,8000);
