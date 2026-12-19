@@ -19,7 +19,7 @@
     window.open('https://wa.me/5512996816324?text='+encodeURIComponent(m),'_blank','noopener');});});
   // demonstração da busca na página inicial
   var el=document.querySelector('[data-type]');
-  if(el&&!still){var box=el.closest('.serp'),qs=['pizzaria perto de mim','advogado em São José dos Campos','academia em Jacareí','pousada em Ubatuba','dentista em Taubaté'],i=0;
+  if(el&&!still){var box=el.closest('.serp'),qs=['pizzaria perto de mim','contador em São José dos Campos','academia em Jacareí','pousada em Ubatuba','dentista em Taubaté'],i=0;
     var run=function(){if(i>=qs.length)return;var q=qs[i++],n=0;box.classList.add('typing');el.textContent='';
       (function t(){if(n<=q.length){el.textContent=q.slice(0,n++);setTimeout(t,55);}else{box.classList.remove('typing');setTimeout(run,2600);}})();};
     setTimeout(run,2200);}
