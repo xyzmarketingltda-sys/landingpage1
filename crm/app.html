@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App · portabilidade · XYZ CRM</title>
+<meta name="robots" content="noindex,nofollow">
+<style>
+:root{--painel:rgba(5,13,32,.82);--borda:rgba(30,144,255,.25);--texto:#eaf3ff;--suave:#93a9c9;--azul:#1e90ff;--verde:#22c55e;--vermelho:#ef4444;--ouro:#fbbf24;--raio:16px}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:radial-gradient(ellipse at 50% -10%,#0a2a66 0%,#02060f 60%) fixed;color:var(--texto);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:15px;min-height:100vh}
+main{max-width:1180px;margin:0 auto;padding:20px 14px 70px}
+header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:24px;font-weight:800}
+h1 small{display:block;font-size:13px;font-weight:500;color:var(--suave);margin-top:2px}
+a.btn,button{background:#0f2552;color:var(--texto);border:1px solid var(--borda);border-radius:10px;padding:9px 13px;font:inherit;font-size:14px;text-decoration:none;cursor:pointer}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.nums div{background:var(--painel);border:1px solid var(--borda);border-radius:14px;padding:12px 14px}
+.nums span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave)}
+.nums b{display:block;font-size:24px;margin-top:3px;font-variant-numeric:tabular-nums}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px}
+.filtros button{border-radius:99px;font-size:13px;padding:7px 14px}
+.filtros button.sel{background:linear-gradient(135deg,#0052ff,#00b8ff);border-color:transparent;font-weight:700}
+.caixa{background:var(--painel);border:1px solid var(--borda);border-radius:var(--raio);overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:900px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid rgba(255,255,255,.06);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--suave);font-weight:600;white-space:nowrap}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.l{cursor:pointer}tr.l:hover{background:rgba(255,255,255,.04)}
+.tag{display:inline-block;font-size:12px;border-radius:99px;padding:3px 10px;border:1px solid var(--borda);white-space:nowrap}
+.tag.simulou{color:var(--suave)}.tag.interessado{color:#fde68a;border-color:rgba(251,191,36,.5)}.tag.digitado{color:#86efac;border-color:rgba(34,197,94,.5)}.tag.pendente{color:#fca5a5;border-color:rgba(239,68,68,.5)}
+.sub{color:var(--suave);font-size:13px}
+.det td{background:rgba(2,8,22,.55);font-size:13.5px}
+.det table{min-width:0}.det th,.det td{padding:6px 10px;border:0}
+.vazio{padding:30px;text-align:center;color:var(--suave)}
+</style>
+</head>
+<body hidden>
+<main>
+  <header>
+    <h1>📲 App de portabilidade<small>Quem simulou em xyzmarketing.com.br/app, quem pediu para contratar e como está a proposta na Quali</small></h1>
+    <div style="display:flex;gap:8px"><button id="b-at">Atualizar</button><a class="btn" href="/app/" target="_blank" rel="noopener">Abrir o app</a><a class="btn" href="./">‹ CRM</a></div>
+  </header>
+  <div class="nums" id="nums"></div>
+  <div class="filtros" id="filtros"></div>
+  <div class="caixa"><table><thead><tr><th>Quando</th><th>Cliente</th><th>WhatsApp</th><th>Situação</th><th>Contratos</th><th style="text-align:right">Recebe (est.)</th><th style="text-align:right">Saldo a portar</th><th>Na Quali</th></tr></thead><tbody id="tb"></tbody></table><div class="vazio" id="vazio" hidden>Ninguém por aqui ainda.</div></div>
+</main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const CFG = window.CRM_CONFIG, sb = supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY), $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = n => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const cpfM = c => String(c || '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+const quando = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const ROT = { simulou: 'Só simulou', interessado: 'Quer contratar', digitado: 'Digitado', pendente: 'Digitar à mão' };
+let LEADS = [], QP = {}, FILTRO = 'todos', ABERTO = null;
+
+async function carregar() {
+  const { data, error } = await sb.from('app_leads').select('id,criado_em,cpf,nome,tel,nasc,beneficio,status,n_ok,troco_total,saldo_total,resumo,utm,link,erro,digitado_em').order('criado_em', { ascending: false }).limit(1000);
+  if (error) { $('#vazio').hidden = false; $('#vazio').textContent = 'Não foi possível carregar: ' + error.message; return; }
+  LEADS = data || []; QP = {};
+  const cpfs = [...new Set(LEADS.map(l => l.cpf))];
+  for (let i = 0; i < cpfs.length; i += 200) {
+    const { data: q } = await sb.from('quali_propostas').select('cpf,operacao_cod,operacao,status,status_em,criado_em').in('cpf', cpfs.slice(i, i + 200)).in('operacao_cod', [4, 5]).order('criado_em', { ascending: false });
+    (q || []).forEach(p => (QP[p.cpf] = QP[p.cpf] || []).push(p));
+  }
+  desenhar();
+}
+function desenhar() {
+  const c = k => LEADS.filter(l => l.status === k).length, comValor = LEADS.filter(l => l.n_ok > 0);
+  $('#nums').innerHTML = [['Simularam', LEADS.length], ['Com valor liberado', comValor.length], ['Querem contratar', c('interessado') + c('pendente')], ['Digitados', c('digitado')],
+    ['Saldo a portar (com valor)', brl(comValor.reduce((s, l) => s + Number(l.saldo_total || 0), 0))]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
+  const F = [['todos', 'Todos'], ['valor', 'Com valor liberado'], ['interessado', 'Querem contratar'], ['digitado', 'Digitados'], ['pendente', 'Digitar à mão']];
+  $('#filtros').innerHTML = F.map(([k, r]) => `<button data-f="${k}" class="${FILTRO === k ? 'sel' : ''}">${r}</button>`).join('');
+  const L = LEADS.filter(l => FILTRO === 'todos' ? true : FILTRO === 'valor' ? l.n_ok > 0 : l.status === FILTRO);
+  $('#vazio').hidden = L.length > 0;
+  $('#tb').innerHTML = L.map(l => {
+    const itens = (l.resumo && l.resumo.itens) || [], bloq = (l.resumo && l.resumo.bloq) || [], qp = (QP[l.cpf] || []).filter(p => p.criado_em >= l.criado_em), z = String(l.tel || '').replace(/\D/g, '');
+    const quali = qp.length ? qp.map(p => `<div>${esc(p.status)}<span class="sub"> · ${p.operacao_cod === 4 ? 'port' : 'refin'}${p.status_em ? ' · ' + quando(p.status_em) : ''}</span></div>`).join('') : (l.link ? `<a class="btn" style="padding:4px 10px;font-size:13px" href="${esc(l.link)}" target="_blank" rel="noopener">Link de assinatura</a>` : '<span class="sub">—</span>');
+    let h = `<tr class="l" data-id="${l.id}"><td>${quando(l.criado_em)}</td><td><b>${esc(l.nome || 'Sem nome')}</b><div class="sub">${cpfM(l.cpf)}${l.utm && l.utm.utm_source ? ' · ' + esc(l.utm.utm_source) : ''}</div></td>
+      <td>${z ? `<a class="btn" style="padding:4px 10px;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/55${z}">${esc(l.tel)}</a>` : '—'}</td>
+      <td><span class="tag ${esc(l.status)}">${ROT[l.status] || esc(l.status)}</span>${bloq.length ? '<div class="sub">fora das regras</div>' : ''}</td>
+      <td>${l.n_ok} de ${itens.length}</td><td class="n">${l.n_ok ? brl(l.troco_total) : '—'}</td><td class="n">${l.n_ok ? brl(l.saldo_total) : '—'}</td><td>${quali}</td></tr>`;
+    if (ABERTO === l.id) h += `<tr class="det"><td colspan="8">${l.erro ? `<p style="color:#fca5a5;margin-bottom:8px">Digitação automática não saiu: ${esc(l.erro)}</p>` : ''}${bloq.length ? `<p style="margin-bottom:8px">${bloq.map(esc).join(' ')}</p>` : ''}
+      <p class="sub" style="margin-bottom:6px">${esc(l.beneficio || '')}${l.nasc ? ' · nasc. ' + l.nasc.split('-').reverse().join('/') : ''}</p>
+      <table><thead><tr><th>Banco</th><th>Contrato</th><th>Parcela</th><th>Faltam</th><th>Taxa hoje</th><th>Saldo est.</th><th>Tabela</th><th>Recebe</th><th>Observação</th></tr></thead><tbody>${itens.map(x => `<tr><td>${esc(x.banco)}</td><td>${esc(x.numero || '…' + (x.contrato || ''))}</td><td>${brl(x.parcela)}</td><td>${x.faltam ?? '—'}</td><td>${x.taxaAtual ? String(x.taxaAtual).replace('.', ',') + '%' : '—'}</td><td>${x.saldo ? brl(x.saldo) : '—'}</td><td>${x.tabela ? esc(x.tabela) + ' · ' + String(x.taxaNova).replace('.', ',') + '%' : '—'}</td><td>${x.ok ? brl(x.troco) : '—'}</td><td>${esc(x.ok ? (x.obs || 'fecha') : x.motivo)}</td></tr>`).join('')}</tbody></table></td></tr>`;
+    return h;
+  }).join('');
+}
+$('#filtros').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if (b) { FILTRO = b.dataset.f; desenhar(); } });
+$('#tb').addEventListener('click', e => { if (e.target.closest('a')) return; const r = e.target.closest('tr.l'); if (r) { const id = Number(r.dataset.id); ABERTO = ABERTO === id ? null : id; desenhar(); } });
+$('#b-at').addEventListener('click', carregar);
+(async () => {
+  try {
+    const { data: { session } } = await sb.auth.getSession(); if (!session) throw 0;
+    const { data: eu } = await sb.from('perfis').select('papel,ativo').eq('id', session.user.id).single();
+    if (!eu || !eu.ativo || eu.papel !== 'admin') throw 0;
+    document.body.hidden = false; carregar();
+  } catch (_) { location.replace('./'); }
+})();
+</script>
+</body>
+</html>
