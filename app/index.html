@@ -38,8 +38,11 @@ h3{font-size:13px;color:var(--mut);margin:20px 0 8px;font-weight:700;letter-spac
 .sub{color:var(--mut);margin:0 0 6px;font-size:16px}
 .seg{display:inline-block;font-size:12px;font-weight:700;color:var(--brand);background:light-dark(#e8f0fd,#13233f);padding:5px 10px;border-radius:999px;margin:4px 0 2px}
 label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
-input[type=text],input[type=tel]{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px;color:inherit}
-input:focus{outline:2px solid var(--brand);outline-offset:1px}
+input[type=text],input[type=tel],select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px;color:inherit}
+select{appearance:auto;font-family:inherit}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.duo.d3{grid-template-columns:2fr 1fr}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
 .consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0 6px;font-size:13.5px;color:var(--mut)}
 .consent input{width:22px;height:22px;flex:none;margin-top:1px}
 .consent a,.mini a{color:var(--brand)}
@@ -134,11 +137,75 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <p class="mini" style="margin-top:14px">Valores estimados a partir do seu extrato. O valor final depende do saldo devedor que o banco atual informar e da análise de crédito. A proposta oficial, com a taxa e o custo efetivo total (CET), é mostrada antes de você assinar.</p>
 </section>
 
-<!-- 5: FIM -->
+<!-- 5: CADASTRO -->
+<section id="s-cad" class="hidden">
+ <button class="back" id="b6">‹ voltar</button>
+ <h2>Falta pouco: seus dados para a proposta</h2>
+ <p class="mini" style="font-size:15px">O banco exige estes dados para montar a proposta. Depois de enviar, você vai direto para a assinatura digital do banco, com selfie.</p>
+ <h3>Dados pessoais</h3>
+ <label for="mae">Nome completo da mãe</label>
+ <input id="mae" type="text" autocomplete="off" autocapitalize="characters">
+ <div class="duo">
+  <div><label for="sexo">Sexo</label><select id="sexo"><option value="">Escolha</option><option value="F">Feminino</option><option value="M">Masculino</option></select></div>
+  <div><label for="ec">Estado civil</label><select id="ec"><option value="">Escolha</option><option>Solteiro</option><option>Casado</option><option>Divorciado</option><option>Viúvo</option><option>Separado</option><option>União Estável</option></select></div>
+ </div>
+ <h3>Documento</h3>
+ <div class="duo">
+  <div><label for="dtipo">Documento</label><select id="dtipo"><option value="RG">RG</option><option value="CNH">CNH</option></select></div>
+  <div><label for="dnum">Número</label><input id="dnum" type="tel" inputmode="numeric" autocomplete="off"></div>
+ </div>
+ <label for="demi">Data de emissão</label>
+ <input id="demi" type="tel" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa">
+ <div class="duo d3">
+  <div><label for="dorg">Órgão emissor</label><input id="dorg" type="text" autocomplete="off" placeholder="SSP" maxlength="12"></div>
+  <div><label for="duf">UF</label><select id="duf" class="ufs"></select></div>
+ </div>
+ <h3>Endereço</h3>
+ <label for="cep">CEP</label>
+ <input id="cep" type="tel" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000">
+ <label for="rua">Rua / avenida</label>
+ <input id="rua" type="text" autocomplete="address-line1">
+ <div class="duo">
+  <div><label for="num">Número</label><input id="num" type="tel" inputmode="numeric" autocomplete="off"></div>
+  <div><label for="comp">Complemento</label><input id="comp" type="text" autocomplete="off" placeholder="opcional"></div>
+ </div>
+ <label for="bai">Bairro</label>
+ <input id="bai" type="text" autocomplete="off">
+ <div class="duo d3">
+  <div><label for="cid">Cidade</label><input id="cid" type="text" autocomplete="address-level2"></div>
+  <div><label for="euf">UF</label><select id="euf" class="ufs"></select></div>
+ </div>
+ <h3>Conta em que você recebe o benefício</h3>
+ <label for="bco">Banco</label>
+ <select id="bco"><option value="">Escolha</option>
+  <option value="001">Banco do Brasil</option><option value="104">Caixa Econômica</option><option value="237">Bradesco</option><option value="341">Itaú</option><option value="033">Santander</option>
+  <option value="389">Mercantil</option><option value="041">Banrisul</option><option value="756">Sicoob</option><option value="748">Sicredi</option><option value="004">Banco do Nordeste</option>
+  <option value="003">Banco da Amazônia</option><option value="069">Crefisa</option><option value="121">Agibank</option><option value="318">BMG</option><option value="623">Pan</option>
+  <option value="707">Daycoval</option><option value="260">Nubank</option><option value="336">C6</option><option value="x">Outro banco</option></select>
+ <div id="bcox" class="hidden"><label for="bcon">Código do banco (3 números)</label><input id="bcon" type="tel" inputmode="numeric" maxlength="3"></div>
+ <div class="duo">
+  <div><label for="ag">Agência (sem dígito)</label><input id="ag" type="tel" inputmode="numeric" autocomplete="off" maxlength="5"></div>
+  <div><label for="cta">Conta com dígito</label><input id="cta" type="tel" inputmode="numeric" autocomplete="off" maxlength="14"></div>
+ </div>
+ <p class="mini" style="margin-top:8px">O dinheiro só pode cair na conta em que você já recebe o benefício do INSS.</p>
+ <p class="err hidden" id="e6"></p>
+ <button class="cta ok" id="go6">Enviar e ir para a assinatura</button>
+ <p class="mini" style="margin-top:12px">Ao enviar, você pede à XYZ que registre a sua proposta de portabilidade no banco. Nada é contratado antes da sua assinatura com selfie, e a taxa e o custo efetivo total (CET) aparecem para você conferir antes de assinar.</p>
+</section>
+
+<!-- 6: DIGITANDO -->
+<section id="s-dig" class="hidden" style="padding:70px 24px;text-align:center">
+ <div class="spin"></div>
+ <h2 style="font-size:20px;margin:18px 0 4px" id="dig-t">Montando sua proposta no banco…</h2>
+ <p class="mini">Isso leva até 2 minutos. Não feche esta tela: você vai direto para a assinatura.</p>
+</section>
+
+<!-- 7: FIM -->
 <section id="s-end" class="hidden" style="padding:40px 24px;text-align:center">
  <div style="font-size:52px">✅</div>
  <h2 style="font-size:24px;margin:12px 0 8px">Pedido recebido!</h2>
- <p class="mini" style="max-width:320px;margin:0 auto;font-size:15.5px">Vamos preparar sua proposta e enviar o link de assinatura no WhatsApp que você informou. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.</p>
+ <a class="cta ok hidden" id="lk" style="text-decoration:none;margin:14px 0">Abrir a assinatura do banco</a>
+ <p class="mini" id="end-t" style="max-width:320px;margin:0 auto;font-size:15.5px">Vamos preparar sua proposta e enviar o link de assinatura no WhatsApp que você informou. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.</p>
  <p class="mini" style="max-width:320px;margin:14px auto 0;font-size:14px">A XYZ nunca pede senha, código ou depósito antecipado.</p>
  <button class="back" id="b5" style="margin-top:26px">‹ voltar ao início</button>
 </section>
@@ -151,7 +218,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 <script>
 (function(){
  const $=i=>document.getElementById(i), so=s=>String(s||'').replace(/\D/g,'');
- const telas=['s-home','s-ext','s-load','s-res','s-end'];
+ const telas=['s-home','s-ext','s-load','s-res','s-cad','s-dig','s-end'];
  const show=id=>{telas.forEach(s=>$(s).classList.toggle('hidden',s!==id));window.scrollTo(0,0)};
  const erro=(id,t)=>{const e=$(id);e.textContent=t||'';e.classList.toggle('hidden',!t)};
  const fmt=n=>'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -218,12 +285,73 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    $('go4').classList.toggle('hidden',!(sim.length&&!j.bloq.length&&lead&&lead.id));
    erro('e4','');show('s-res')}
 
- $('go4').addEventListener('click',async()=>{
-   $('go4').disabled=true;erro('e4','');
-   try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'interesse',id:lead.id,chave:lead.chave})});
-     const j=await r.json().catch(()=>({}));if(!r.ok||!j.ok)throw 0;show('s-end')}
-   catch(x){erro('e4','Não foi possível registrar agora. Tente de novo.')}
-   $('go4').disabled=false});
+ $('go4').addEventListener('click',()=>{
+   erro('e4','');show('s-cad');
+   fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'interesse',id:lead.id,chave:lead.chave})}).catch(()=>{})});
+ $('b6').addEventListener('click',()=>show('s-res'));
+
+ // cadastro
+ const UFS='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+ document.querySelectorAll('select.ufs').forEach(e=>{e.innerHTML='<option value="">UF</option>'+UFS.map(u=>'<option>'+u+'</option>').join('')});
+ const v=i=>$(i).value.trim();
+ $('demi').addEventListener('input',e=>{let x=so(e.target.value).slice(0,8);e.target.value=x.replace(/(\d{2})(\d)/,'$1/$2').replace(/(\d{2})\/(\d{2})(\d)/,'$1/$2/$3')});
+ $('bco').addEventListener('change',()=>$('bcox').classList.toggle('hidden',$('bco').value!=='x'));
+ ['dnum','num','ag','bcon'].forEach(i=>$(i).addEventListener('input',e=>{e.target.value=so(e.target.value)}));
+ $('cta').addEventListener('input',e=>{let x=so(e.target.value).slice(0,13);e.target.value=x.length>1?x.slice(0,-1)+'-'+x.slice(-1):x});
+ let cepVisto='';
+ $('cep').addEventListener('input',async e=>{
+   let x=so(e.target.value).slice(0,8);e.target.value=x.replace(/(\d{5})(\d)/,'$1-$2');
+   if(x.length!==8||x===cepVisto)return;cepVisto=x;
+   try{const r=await fetch('https://viacep.com.br/ws/'+x+'/json/');const j=await r.json();if(j.erro||so($('cep').value)!==x)return;
+     if(j.logradouro&&!v('rua'))$('rua').value=j.logradouro;if(j.bairro&&!v('bai'))$('bai').value=j.bairro;
+     if(j.localidade)$('cid').value=j.localidade;if(j.uf){$('euf').value=j.uf;if(!$('duf').value)$('duf').value=j.uf}
+     $(v('rua')?'num':'rua').focus()}catch(x){}});
+ function emiISO(){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec(v('demi'));if(!m)return null;const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));
+   if(d.getUTCDate()!==+m[1]||d.getUTCMonth()!==+m[2]-1||+m[3]<1930||d>new Date())return null;return m[3]+'-'+m[2]+'-'+m[1]}
+ function cadastro(){
+   const bco=$('bco').value==='x'?so(v('bcon')):$('bco').value, falta=(i,t)=>{$(i).focus();return t};
+   if(v('mae').length<5||!/\s/.test(v('mae')))return falta('mae','Informe o nome completo da mãe.');
+   if(!$('sexo').value)return falta('sexo','Escolha o sexo.');
+   if(!$('ec').value)return falta('ec','Escolha o estado civil.');
+   if(so(v('dnum')).length<5)return falta('dnum','Confira o número do documento.');
+   if(!emiISO())return falta('demi','Confira a data de emissão do documento (dia/mês/ano).');
+   if(v('dorg').length<2)return falta('dorg','Informe o órgão emissor do documento (ex.: SSP).');
+   if(!$('duf').value)return falta('duf','Escolha o estado (UF) do documento.');
+   if(so(v('cep')).length!==8)return falta('cep','Confira o CEP.');
+   if(!v('rua'))return falta('rua','Informe a rua.');
+   if(!v('bai'))return falta('bai','Informe o bairro.');
+   if(!v('cid'))return falta('cid','Informe a cidade.');
+   if(!$('euf').value)return falta('euf','Escolha o estado (UF) do endereço.');
+   if(!bco)return falta($('bco').value==='x'?'bcon':'bco','Escolha o banco em que você recebe o benefício.');
+   if(!so(v('ag')))return falta('ag','Informe a agência.');
+   if(so(v('cta')).length<3)return falta('cta','Informe a conta com o dígito.');
+   return {mae:v('mae'),sexo:$('sexo').value,ec:$('ec').value,doc:{tipo:$('dtipo').value,numero:so(v('dnum')),emissao:emiISO(),orgao:v('dorg'),uf:$('duf').value},
+     end:{cep:so(v('cep')),rua:v('rua'),numero:v('num'),complemento:v('comp'),bairro:v('bai'),cidade:v('cid'),uf:$('euf').value},conta:{banco:bco,agencia:so(v('ag')),conta:so(v('cta'))}}}
+
+ function fim(link){
+   $('lk').classList.toggle('hidden',!link);if(link)$('lk').href=link;
+   $('end-t').textContent=link?'Sua proposta está pronta. Toque no botão acima para assinar com selfie no banco. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.'
+     :'Recebemos seus dados. Vamos conferir sua proposta e enviar o link de assinatura no WhatsApp que você informou. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.';
+   show('s-end')}
+ let enviando=false;
+ $('go6').addEventListener('click',async()=>{
+   if(enviando)return;const d=cadastro();if(typeof d==='string')return erro('e6',d);
+   erro('e6','');enviando=true;show('s-dig');
+   const frases=['Montando sua proposta no banco…','Escolhendo a melhor taxa para cada contrato…','Registrando a portabilidade…','Gerando o link de assinatura…'];let k=0;
+   $('dig-t').textContent=frases[0];const tm=setInterval(()=>{k=Math.min(k+1,frases.length-1);$('dig-t').textContent=frases[k]},14000);
+   try{
+     const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'contratar',id:lead.id,chave:lead.chave,dados:d})});
+     const j=await r.json().catch(()=>({}));
+     if(r.status===400){show('s-cad');erro('e6',j.erro||'Confira os dados e tente de novo.')}
+     else if(j.ok&&j.link&&/^https:\/\//.test(j.link)){fim(j.link);location.href=j.link}
+     else if(j.ok)fim(null);
+     else if(r.status===404||r.status===409||r.status===429){show('s-res');erro('e4',j.erro||'Não foi possível continuar agora.')}
+     else fim(null);
+   }catch(x){
+     // a digitação pode ter terminado mesmo com a conexão caindo: consulta o andamento antes de desistir
+     try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'status',id:lead.id,chave:lead.chave})});const j=await r.json();
+       if(j.ok&&j.link){fim(j.link);location.href=j.link}else fim(null)}catch(y){fim(null)}}
+   clearInterval(tm);enviando=false});
 })();
 </script>
 </body>
