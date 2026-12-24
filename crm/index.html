@@ -417,6 +417,7 @@ select{color-scheme:dark}select option,select optgroup{background:#061230;color:
     <a class="nav-link" id="nav-irreg" href="irregularidades.html" style="margin-left:8px" hidden>🔎 Irregularidades</a>
     <a class="nav-link" id="nav-yvx" href="yvx.html" style="margin-left:8px" title="Consulta por CPF na base do INSS (funciona com o computador do escritório ligado)" hidden>🛰️ YVX</a>
     <a class="nav-link" id="nav-app" href="app.html" style="margin-left:8px" title="Quem simulou e pediu para contratar no app de portabilidade (xyzmarketing.com.br/app)" hidden>📲 App</a>
+    <a class="nav-link" id="nav-port" href="port.html" style="margin-left:8px" title="Clientes da XYZ com valor a receber na portabilidade + refin, pelo extrato que está na pasta" hidden>💸 Port</a>
   </nav>
   <main>
     <!-- CLIENTES -->
@@ -949,6 +950,7 @@ async function iniciar() {
   $('#nav-irreg').hidden = !admin;     // irregularidades dos contratos: só admin e advogados (pelo /controle)
   $('#nav-prev').hidden = !admin;      // triagem previdenciária: por enquanto só admin e advogados
   $('#nav-yvx').hidden = !(admin || eu.papel === 'atendente');
+  $('#nav-port').hidden = !admin;      // oportunidades de portabilidade dos clientes: só admin
   $('#nav-app').hidden = !admin;       // leads do app de portabilidade: só admin
   $('#nav-litis').hidden = !(admin || eu.litis === true);   // litispendência: só admin e quem o admin liberar (Atendentes > Acessos e senhas)
   $('#f-at-box').hidden = !admin;
