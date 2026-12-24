@@ -312,6 +312,22 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
      ['pv-res','pv-end'].forEach(i=>{const c=$(i);c.querySelector('.pv-b').style.display='none';c.querySelector('.pv-m').textContent=ok?'Avisos ativados. Você vai receber uma notificação de confirmação.':'Não foi possível ativar agora. Tente de novo mais tarde.';c.classList.remove('hidden')});
    }catch(x){m.textContent='Não foi possível ativar os avisos neste aparelho.';bt.disabled=false}}));
 
+
+ // No app instalado (Play Store ou Tela de Início): pede a permissão de avisos logo ao abrir, como app de banco.
+ // No navegador comum não pede sozinho: lá fica só o cartão "Ativar avisos".
+ const noApp=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true||/^android-app:/.test(document.referrer)||/utm_source=app_/.test(location.search);
+ let pvPedindo=false;
+ async function pvAuto(){
+   if(pvPedindo||!pvOk()||Notification.permission!=='default')return;pvPedindo=true;
+   try{const p=await Notification.requestPermission();
+     if(p==='granted'){const reg=await navigator.serviceWorker.ready;
+       if(!(await reg.pushManager.getSubscription()))await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+       pvTela()}
+   }catch(x){}pvPedindo=false}
+ if(noApp){pvAuto();
+   // iPhone só deixa pedir depois de um toque: tenta de novo no primeiro toque na tela
+   const f=()=>{document.removeEventListener('click',f,true);pvAuto()};document.addEventListener('click',f,true)}
+
  function resultado(j){
    const sim=j.itens.filter(x=>x.ok),nao=j.itens.filter(x=>!x.ok),nome=j.nome?esc(j.nome.charAt(0)+j.nome.slice(1).toLowerCase())+', ':'';
    if(j.bloq.length)$('r-topo').innerHTML='<h2>'+nome+'desta vez não vai dar</h2><div class="aviso">'+j.bloq.map(esc).join('<br>')+'</div>';
