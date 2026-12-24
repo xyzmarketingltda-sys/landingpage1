@@ -47,7 +47,7 @@ select.st{background:#0f2552;color:var(--texto);border:1px solid var(--borda);bo
   <div class="nums" id="nums"></div>
   <div class="filtros" id="filtros"></div>
   <div class="caixa"><table><thead><tr><th>Cliente</th><th>WhatsApp</th><th>Atendente</th><th>Extrato de</th><th>Contratos</th><th style="text-align:right">Recebe (est.)</th><th style="text-align:right">Saldo a portar</th><th>Situação</th></tr></thead><tbody id="tb"></tbody></table><div class="vazio" id="vazio" hidden>Nada por aqui ainda.</div></div>
-  <p class="sub" style="margin-top:12px">Valores estimados pelo extrato. O saldo devedor real é o que o banco de origem informar na portabilidade. A idade do cliente não é conferida aqui (limite de 71 anos e 9 meses): confira antes de ofertar. Novos extratos entram sozinhos quando o robô do Drive lê a pasta.</p>
+  <p class="sub" style="margin-top:12px">Valores estimados pelo extrato. O saldo devedor real é o que o banco de origem informar na portabilidade. A idade vem da base do YVX (limite de 71 anos e 9 meses para 108 parcelas); onde aparece "idade não conferida", o cliente ainda não foi achado na base: confira antes de ofertar. Novos extratos entram sozinhos quando o robô do Drive lê a pasta.</p>
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -57,6 +57,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const brl = n => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const cpfM = c => String(c || '').replace(/\D/g, '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
 const dataBR = d => d ? String(d).slice(0, 10).split('-').reverse().join('/') : '—';
+const idade = d => { const n = new Date(d + 'T12:00:00'), h = new Date(); let a = h.getFullYear() - n.getFullYear(); if (h < new Date(h.getFullYear(), n.getMonth(), n.getDate())) a--; return a; };
 const ROT = { novo: 'A ofertar', ofertado: 'Ofertado', interessado: 'Quer fazer', sem_interesse: 'Não quer', digitado: 'Digitado' };
 let OPS = [], PERF = {}, FILTRO = 'valor', ABERTO = null, EU = null;
 
@@ -87,7 +88,7 @@ function desenhar() {
   $('#tb').innerHTML = L.slice(0, 600).map(o => {
     const itens = o.itens || [], bloq = o.bloq || [], z = String(o.telefone || '').replace(/\D/g, ''), dias = o.emissao ? Math.round((hoje - new Date(o.emissao + 'T12:00:00').getTime()) / 864e5) : null;
     const k = esc(o.pasta_url);
-    let h = `<tr class="l" data-k="${k}"><td><b>${esc(o.nome || 'Sem nome')}</b><div class="sub">${cpfM(o.cpf)}${o.advogado ? ' · adv. ' + esc(o.advogado) : ''}</div></td>
+    let h = `<tr class="l" data-k="${k}"><td><b>${esc(o.nome || 'Sem nome')}</b><div class="sub">${cpfM(o.cpf)}${o.nasc ? ' · ' + idade(o.nasc) + ' anos' : ' · <span class="al">idade não conferida</span>'}${o.advogado ? ' · adv. ' + esc(o.advogado) : ''}</div></td>
       <td>${z ? `<a class="btn" style="padding:4px 10px;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/55${z}">${esc(o.telefone)}</a>` : '—'}</td>
       <td>${esc(PERF[o.atendente_id] || '—')}</td>
       <td>${dataBR(o.emissao)}${dias !== null && dias > 45 ? `<div class="sub al">há ${dias} dias</div>` : ''}</td>
