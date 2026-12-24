@@ -339,18 +339,22 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    erro('e6','');enviando=true;show('s-dig');
    const frases=['Montando sua proposta no banco…','Escolhendo a melhor taxa para cada contrato…','Registrando a portabilidade…','Gerando o link de assinatura…'];let k=0;
    $('dig-t').textContent=frases[0];const tm=setInterval(()=>{k=Math.min(k+1,frases.length-1);$('dig-t').textContent=frases[k]},14000);
+   const post=o=>fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(Object.assign({id:lead.id,chave:lead.chave},o))});
+   // a digitação pode terminar mesmo se a conexão cair no meio: acompanha o andamento por até 2 minutos antes de desistir
+   const aguardar=async()=>{for(let i=0;i<20;i++){await new Promise(ok=>setTimeout(ok,6000));
+       try{const j=await (await post({acao:'status'})).json();if(j.ok&&j.link&&/^https:\/\//.test(j.link))return j.link;if(j.ok&&j.status==='pendente')return null}catch(y){}}
+     return null};
+   const ir=link=>{fim(link);if(link)location.href=link};
    try{
-     const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'contratar',id:lead.id,chave:lead.chave,dados:d})});
+     const r=await post({acao:'contratar',dados:d});
      const j=await r.json().catch(()=>({}));
      if(r.status===400){show('s-cad');erro('e6',j.erro||'Confira os dados e tente de novo.')}
-     else if(j.ok&&j.link&&/^https:\/\//.test(j.link)){fim(j.link);location.href=j.link}
+     else if(j.ok&&j.link&&/^https:\/\//.test(j.link))ir(j.link);
+     else if(j.ok&&j.aguarde)ir(await aguardar());
      else if(j.ok)fim(null);
      else if(r.status===404||r.status===409||r.status===429){show('s-res');erro('e4',j.erro||'Não foi possível continuar agora.')}
-     else fim(null);
-   }catch(x){
-     // a digitação pode ter terminado mesmo com a conexão caindo: consulta o andamento antes de desistir
-     try{const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'status',id:lead.id,chave:lead.chave})});const j=await r.json();
-       if(j.ok&&j.link){fim(j.link);location.href=j.link}else fim(null)}catch(y){fim(null)}}
+     else ir(await aguardar());
+   }catch(x){ir(await aguardar())}
    clearInterval(tm);enviando=false});
 })();
 </script>
