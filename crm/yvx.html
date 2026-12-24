@@ -128,7 +128,7 @@ function idade(v) { const d = dataBR(v).match(/^(\d{2})\/(\d{2})\/(\d{4})$/); if
 
 /* ---------- oportunidades: regras do Resumo Operacional da Quali ---------- */
 const Q = { versao: '03/11/2026',
-  naoPortados: ['012', '025', '047', '063', '082', '212', '243', '246', '254', '276', '320', '329', '330', '349', '359', '394', '429', '604', '611', '643', '654'],
+  naoPortados: ['012', '025', '047', '063', '082', '212', '243', '246', '254', '276', '320', '329', '330', '349', '359', '394', '429', '604', '611', '643', '654', '935', '908', '954'],   // 935 Facta Financeira, 908 Parati e 954 Digio: a API da Quali recusa a origem (conferido em 24/12/2026)
   ampliada: { '623': 'Pan', '707': 'Daycoval', '935': 'Facta', '626': 'C6', '336': 'C6' },   // 360 dias da data do contrato
   invalidez: [4, 5, 6, 32, 33, 34, 51, 83, 92],
   esp45: [1, 2, 3, 19, 20, 21, 22, 23, 24, 26, 27, 28, 29, 54, 55, 56, 59, 93],
@@ -150,10 +150,11 @@ const TAXA_MAX_ORIGEM = 1.80, TAXA_MIN_ENTRADA = 0.60, AJUSTE_SALDO = 1.0052;
 function taxaEntrada(pv, pmt, n) { if (!(pv > 0 && pmt > 0 && n > 0)) return null; if (pmt * n <= pv) return 0; let lo = 0, hi = 1;
   for (let k = 0; k < 80; k++) { const r = (lo + hi) / 2, q = Math.pow(1 + r, n), v = pmt * (q - 1) / (r * q) / Math.pow(1 + r, 1.45); if (v > pv) lo = r; else hi = r; }   /* 1,45 mês até a 1ª parcela: calibrado na tela da Quali (424,20 -> 1,81% · 422,00 -> 1,79%) */ return (lo + hi) / 2 * 100; }
 const anosMeses = m => Math.floor(m / 12) + 'a ' + (m % 12) + 'm';
-// tabelas de portabilidade 108x por faixa de saldo (começa na taxa máxima 1,85; pode descer pra enquadrar)
+// tabelas de portabilidade 108x vigentes (portal e API em 24/12/2026). A de 1,85% saiu da lista: a API recusa sempre; o máximo que passa é 1,83%.
+// De 1,78% para baixo o saldo mínimo é R$ 8 mil. A digitação escolhe sozinha a maior taxa que o banco aceita para o contrato.
 const TAB_PORT = {
-  baixa: { faixa: 'saldo R$ 2 mil a 5.999,99', tabs: [['1,85%', '000655'], ['1,83%', '000656'], ['1,80%', '000657']] },
-  alta: { faixa: 'saldo R$ 6 mil ou mais', tabs: [['1,85%', '000633'], ['1,83%', '000634'], ['1,80%', '000635']] } };
+  baixa: { faixa: 'saldo R$ 2 mil a 5.999,99', tabs: [['1,83%', '000691'], ['1,80%', '000692']] },
+  alta: { faixa: 'saldo R$ 6 mil ou mais', tabs: [['1,83%', '000676'], ['1,80%', '000677'], ['1,78%', '000678'], ['1,75%', '000679'], ['1,72%', '000686'], ['1,70%', '000687'], ['1,68%', '000688'], ['1,66%', '000689']] } };
 function analisar(L, cols) {
   const K = {}; cols.forEach(c => { K[c.k] = c.n; });
   const g = (r, k) => K[k] ? String(r[K[k]] ?? '').trim() : '';
