@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "br.com.xyzmarketing.credito",
+      "sha256_cert_fingerprints": [
+        "3B:27:65:88:7B:A0:54:23:95:DB:A7:55:F3:66:BE:5D:C1:C9:60:85:A9:D3:D4:9B:45:D6:20:19:BF:C8:8E:59"
+      ]
+    }
+  }
+]
