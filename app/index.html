@@ -261,7 +261,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    try{h=await lerPdf(f)}catch(x){show('s-ext');
      return erro('e2',/HISCON/.test(String(x&&x.message))?'Este arquivo não é o Extrato de Empréstimo do Meu INSS. Siga os passos acima e envie o PDF certo.':'Não conseguimos abrir este arquivo. Envie o PDF baixado no Meu INSS (foto ou print não servem).')}
    const env={nome:h.nome,nb:h.nb,beneficio:h.beneficio,situacaoBeneficio:h.situacaoBeneficio,procurador:h.procurador,representante:h.representante,bloqueado:h.bloqueado,emissao:h.emissao,margem:h.margem,
-     contratos:(h.contratos||[]).map(c=>({tipo:c.tipo,contrato:c.contrato,banco:c.banco,situacao:c.situacao,inclusao:c.inclusao,inicio:c.inicio,fim:c.fim,parcelas:c.parcelas,parcela:c.parcela,jurosM:c.jurosM}))};
+     contratos:(h.contratos||[]).map(c=>({tipo:c.tipo,contrato:c.contrato,banco:c.banco,situacao:c.situacao,inclusao:c.inclusao,inicio:c.inicio,fim:c.fim,parcelas:c.parcelas,parcela:c.parcela,jurosM:c.jurosM,emprestado:c.emprestado}))};
    try{
      const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'hiscon',cpf:so($('cpf').value),tel:so($('tel').value),nasc:nascISO(),aceite:true,utm,h:env})});
      const j=await r.json().catch(()=>({}));
