@@ -321,8 +321,8 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    if(pvPedindo||!pvOk()||Notification.permission!=='default')return;pvPedindo=true;
    try{const p=await Notification.requestPermission();
      if(p==='granted'){const reg=await navigator.serviceWorker.ready;
-       if(!(await reg.pushManager.getSubscription()))await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
-       pvTela()}
+       let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+       if(lead&&lead.id)pvTela();else fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'push',sub:sub.toJSON()})}).catch(()=>{})}
    }catch(x){}pvPedindo=false}
  if(noApp){pvAuto();
    // iPhone só deixa pedir depois de um toque: tenta de novo no primeiro toque na tela
