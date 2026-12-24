@@ -135,6 +135,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 <section id="s-res" class="hidden">
  <div id="r-topo"></div>
  <div id="r-avisos"></div>
+ <div class="aviso hidden" id="pv-res" style="text-align:left"><b>🔔 Quer ser avisado no celular?</b><br>Avisamos quando a proposta estiver pronta para assinar e quando faltar a sua confirmação no Meu INSS.<button type="button" class="pv-b" style="display:block;margin-top:10px;background:var(--ink,#111);color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Ativar avisos</button><span class="pv-m mini" style="display:block;margin-top:6px"></span></div>
  <div id="r-sim"></div>
  <div id="r-nao"></div>
  <p class="err hidden" id="e4"></p>
@@ -212,6 +213,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <h2 style="font-size:24px;margin:12px 0 8px">Pedido recebido!</h2>
  <a class="cta ok hidden" id="lk" style="text-decoration:none;margin:14px 0">Abrir a assinatura do banco</a>
  <p class="mini" id="end-t" style="max-width:320px;margin:0 auto;font-size:15.5px">Vamos preparar sua proposta e enviar o link de assinatura no WhatsApp que você informou. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.</p>
+ <div class="aviso hidden" id="pv-end" style="text-align:left"><b>🔔 Quer ser avisado no celular?</b><br>Avisamos quando a proposta estiver pronta para assinar e quando faltar a sua confirmação no Meu INSS.<button type="button" class="pv-b" style="display:block;margin-top:10px;background:var(--ink,#111);color:#fff;border:0;border-radius:999px;padding:10px 18px;font:inherit;font-size:14.5px;font-weight:700;cursor:pointer">Ativar avisos</button><span class="pv-m mini" style="display:block;margin-top:6px"></span></div>
  <p class="mini" style="max-width:320px;margin:14px auto 0;font-size:14px">A XYZ nunca pede senha, código ou depósito antecipado.</p>
  <button class="back" id="b5" style="margin-top:26px">‹ voltar ao início</button>
 </section>
@@ -285,6 +287,31 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    }catch(x){show('s-ext');erro('e2','Sem conexão. Confira sua internet e tente de novo.')}
  });
 
+
+ // ---- avisos (push) ----
+ const VAPID='BIG28SVp1oK1eVqwwB4qfj1hTCIVGmAnl-LWh6cajvq7nKVL8VmQuYEGzuyN_s0hoQYZbEmDUKFZleDUXj6PZug';
+ const pvOk=()=>('serviceWorker' in navigator)&&('PushManager' in window)&&('Notification' in window);
+ const b64=s=>{const p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(r,c=>c.charCodeAt(0))};
+ let pvLead=0;
+ async function pvRegistrar(){
+   if(!lead||!lead.id)return false;
+   const reg=await navigator.serviceWorker.ready;
+   let sub=await reg.pushManager.getSubscription();
+   if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(VAPID)});
+   const r=await fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'push',id:lead.id,chave:lead.chave,sub:sub.toJSON()})});
+   if(r.ok)pvLead=lead.id;return r.ok}
+ function pvTela(){
+   const mostra=pvOk()&&lead&&lead.id&&Notification.permission==='default';
+   ['pv-res','pv-end'].forEach(i=>$(i).classList.toggle('hidden',!mostra));
+   if(pvOk()&&lead&&lead.id&&Notification.permission==='granted'&&pvLead!==lead.id)pvRegistrar().catch(()=>{})}
+ document.querySelectorAll('.pv-b').forEach(bt=>bt.addEventListener('click',async()=>{
+   const m=bt.parentNode.querySelector('.pv-m');bt.disabled=true;m.textContent='';
+   try{const p=await Notification.requestPermission();
+     if(p!=='granted'){m.textContent='Os avisos ficaram desligados. Você pode ligar depois nas configurações do celular.';bt.disabled=false;return}
+     const ok=await pvRegistrar();
+     ['pv-res','pv-end'].forEach(i=>{const c=$(i);c.querySelector('.pv-b').style.display='none';c.querySelector('.pv-m').textContent=ok?'Avisos ativados. Você vai receber uma notificação de confirmação.':'Não foi possível ativar agora. Tente de novo mais tarde.';c.classList.remove('hidden')});
+   }catch(x){m.textContent='Não foi possível ativar os avisos neste aparelho.';bt.disabled=false}}));
+
  function resultado(j){
    const sim=j.itens.filter(x=>x.ok),nao=j.itens.filter(x=>!x.ok),nome=j.nome?esc(j.nome.charAt(0)+j.nome.slice(1).toLowerCase())+', ':'';
    if(j.bloq.length)$('r-topo').innerHTML='<h2>'+nome+'desta vez não vai dar</h2><div class="aviso">'+j.bloq.map(esc).join('<br>')+'</div>';
@@ -298,6 +325,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
      '<div class="k">Você recebe (estimado)</div><div class="v" style="color:var(--ok)">'+fmt(x.troco)+'</div></div></div>').join('');
    $('r-nao').innerHTML=(nao.length?'<h3>Contratos que não entram agora</h3>':'')+nao.map(x=>'<div class="op nao"><div class="hd"><div class="bk">'+esc(x.banco)+'</div><div class="badge">'+fmt(x.parcela)+'/mês</div></div><p class="mot">'+esc(x.motivo)+'</p></div>').join('');
    $('go4').classList.toggle('hidden',!(sim.length&&!j.bloq.length&&lead&&lead.id));
+   pvTela();
    erro('e4','');show('s-res')}
 
  $('go4').addEventListener('click',()=>{
@@ -347,7 +375,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    $('lk').classList.toggle('hidden',!link);if(link)$('lk').href=link;
    $('end-t').textContent=link?'Sua proposta está pronta. Toque no botão acima para assinar com selfie no banco. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.'
      :'Recebemos seus dados. Vamos conferir sua proposta e enviar o link de assinatura no WhatsApp que você informou. Depois de assinar, o INSS pede a sua confirmação (anuência) no Meu INSS.';
-   show('s-end')}
+   pvTela();show('s-end')}
  let enviando=false;
  $('go6').addEventListener('click',async()=>{
    if(enviando)return;const d=cadastro();if(typeof d==='string')return erro('e6',d);
