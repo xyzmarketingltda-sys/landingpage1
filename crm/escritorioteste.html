@@ -36,6 +36,22 @@ header .spacer{flex:1}
 .box{background:rgba(0,212,255,.04);border:1px solid var(--border);border-radius:14px;padding:18px 26px;font-size:13px;line-height:2.1;color:#8899aa}
 .box code{background:rgba(0,212,255,.1);padding:2px 8px;border-radius:5px;color:var(--accent);font-size:11px;font-weight:600}
 .box strong{color:var(--accent)}
+/* celular */
+#client-frame,.screen{height:calc(var(--alt,100dvh) - var(--topo,44px));top:var(--topo,44px);bottom:auto}
+@media (max-width:767.98px),(max-height:500px) and (pointer:coarse){
+  :root{--topo:38px}
+  html,body{position:fixed;inset:0;width:100%;overscroll-behavior:none}
+  header{height:38px;padding:0 8px;gap:8px}
+  header .sep,header .room{display:none}
+  header .logo{font-size:12px;letter-spacing:1px;white-space:nowrap}
+  header .btn{padding:5px 10px;font-size:11px}
+  #status{padding:3px 7px;font-size:10px;white-space:nowrap}
+  .screen{justify-content:safe center;gap:14px;overflow:auto}
+  .screen .icon{font-size:42px}
+  .screen h2{font-size:18px;letter-spacing:1px}
+  .box{padding:14px 16px;line-height:1.8}
+  .login-input input{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -144,6 +160,16 @@ async function check(){
   if(ok){status.textContent='ONLINE';status.className='on';entrar(TICKET);}
   else aviso('ESCRITÓRIO OFFLINE','OFFLINE','O servidor roda no computador do escritório. Quando ele estiver ligado, o escritório aparece aqui automaticamente.');
 }
+// Altura visível de verdade: no celular a barra do navegador e o teclado roubam espaço
+function ajustaAltura(){
+  const v=window.visualViewport;
+  document.documentElement.style.setProperty('--alt',Math.round(v?v.height:innerHeight)+'px');
+  if(scrollX||scrollY)scrollTo(0,0);
+}
+ajustaAltura();
+addEventListener('resize',ajustaAltura);
+addEventListener('orientationchange',()=>setTimeout(ajustaAltura,300));
+if(window.visualViewport){visualViewport.addEventListener('resize',ajustaAltura);visualViewport.addEventListener('scroll',ajustaAltura);}
 check();setInterval(check,8000);
 </script>
 </body>
