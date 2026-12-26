@@ -38,7 +38,7 @@ tr.l{cursor:pointer}tr.l:hover{background:rgba(255,255,255,.04)}
 <body hidden>
 <main>
   <header>
-    <h1>📲 App de portabilidade<small>Quem simulou em xyzmarketing.com.br/app, quem pediu para contratar e como está a proposta na Quali</small></h1>
+    <h1>📲 App: portabilidade e aumento<small>Quem simulou em xyzmarketing.com.br/app e /app2, quem pediu para contratar e como está a proposta na Quali</small></h1>
     <div style="display:flex;gap:8px"><button id="b-at">Atualizar</button><a class="btn" href="/app/" target="_blank" rel="noopener">Abrir o app</a><a class="btn" href="port.html">💸 Clientes</a><a class="btn" href="./">‹ CRM</a></div>
   </header>
   <div class="nums" id="nums"></div>
@@ -57,12 +57,12 @@ const ROT = { simulou: 'Só simulou', interessado: 'Quer contratar', digitando: 
 let LEADS = [], QP = {}, FILTRO = 'todos', ABERTO = null;
 
 async function carregar() {
-  const { data, error } = await sb.from('app_leads').select('id,criado_em,cpf,nome,tel,nasc,beneficio,status,n_ok,troco_total,saldo_total,resumo,utm,link,erro,digitado_em').order('criado_em', { ascending: false }).limit(1000);
+  const { data, error } = await sb.from('app_leads').select('id,origem,criado_em,cpf,nome,tel,nasc,beneficio,status,n_ok,troco_total,saldo_total,resumo,utm,link,erro,digitado_em').order('criado_em', { ascending: false }).limit(1000);
   if (error) { $('#vazio').hidden = false; $('#vazio').textContent = 'Não foi possível carregar: ' + error.message; return; }
   LEADS = data || []; QP = {};
   const cpfs = [...new Set(LEADS.map(l => l.cpf))];
   for (let i = 0; i < cpfs.length; i += 200) {
-    const { data: q } = await sb.from('quali_propostas').select('cpf,operacao_cod,operacao,status,status_em,criado_em').in('cpf', cpfs.slice(i, i + 200)).in('operacao_cod', [4, 5]).order('criado_em', { ascending: false });
+    const { data: q } = await sb.from('quali_propostas').select('cpf,operacao_cod,operacao,status,status_em,criado_em').in('cpf', cpfs.slice(i, i + 200)).in('operacao_cod', [4, 5, 6]).order('criado_em', { ascending: false });
     (q || []).forEach(p => (QP[p.cpf] = QP[p.cpf] || []).push(p));
   }
   desenhar();
@@ -71,17 +71,17 @@ function desenhar() {
   const c = k => LEADS.filter(l => l.status === k).length, comValor = LEADS.filter(l => l.n_ok > 0);
   $('#nums').innerHTML = [['Simularam', LEADS.length], ['Com valor liberado', comValor.length], ['Querem contratar', c('interessado') + c('pendente')], ['Digitados', c('digitado')],
     ['Saldo a portar (com valor)', brl(comValor.reduce((s, l) => s + Number(l.saldo_total || 0), 0))]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-  const F = [['todos', 'Todos'], ['valor', 'Com valor liberado'], ['interessado', 'Querem contratar'], ['digitado', 'Digitados'], ['pendente', 'Digitar à mão']];
+  const F = [['todos', 'Todos'], ['valor', 'Com valor liberado'], ['interessado', 'Querem contratar'], ['digitado', 'Digitados'], ['pendente', 'Digitar à mão'], ['aumento', 'Aumento de margem']];
   $('#filtros').innerHTML = F.map(([k, r]) => `<button data-f="${k}" class="${FILTRO === k ? 'sel' : ''}">${r}</button>`).join('');
-  const L = LEADS.filter(l => FILTRO === 'todos' ? true : FILTRO === 'valor' ? l.n_ok > 0 : l.status === FILTRO);
+  const L = LEADS.filter(l => FILTRO === 'todos' ? true : FILTRO === 'valor' ? l.n_ok > 0 : FILTRO === 'aumento' ? l.origem === 'aumento' : l.status === FILTRO);
   $('#vazio').hidden = L.length > 0;
   $('#tb').innerHTML = L.map(l => {
-    const itens = (l.resumo && l.resumo.itens) || [], bloq = (l.resumo && l.resumo.bloq) || [], qp = (QP[l.cpf] || []).filter(p => p.criado_em >= l.criado_em), z = String(l.tel || '').replace(/\D/g, '');
-    const quali = qp.length ? qp.map(p => `<div>${esc(p.status)}<span class="sub"> · ${p.operacao_cod === 4 ? 'port' : 'refin'}${p.status_em ? ' · ' + quando(p.status_em) : ''}</span></div>`).join('') : (l.link ? `<a class="btn" style="padding:4px 10px;font-size:13px" href="${esc(l.link)}" target="_blank" rel="noopener">Link de assinatura</a>` : '<span class="sub">—</span>');
+    const aum = l.origem === 'aumento', itens = (l.resumo && l.resumo.itens) || [], bloq = (l.resumo && l.resumo.bloq) || [], qp = (QP[l.cpf] || []).filter(p => p.criado_em >= l.criado_em && (p.operacao_cod === 6) === aum), z = String(l.tel || '').replace(/\D/g, '');
+    const quali = qp.length ? qp.map(p => `<div>${esc(p.status)}<span class="sub"> · ${p.operacao_cod === 4 ? 'port' : p.operacao_cod === 6 ? 'aumento' : 'refin'}${p.status_em ? ' · ' + quando(p.status_em) : ''}</span></div>`).join('') : (l.link ? `<a class="btn" style="padding:4px 10px;font-size:13px" href="${esc(l.link)}" target="_blank" rel="noopener">Link de assinatura</a>` : '<span class="sub">—</span>');
     let h = `<tr class="l" data-id="${l.id}"><td>${quando(l.criado_em)}</td><td><b>${esc(l.nome || 'Sem nome')}</b><div class="sub">${cpfM(l.cpf)}${l.utm && l.utm.utm_source ? ' · ' + esc(l.utm.utm_source) : ''}</div></td>
       <td>${z ? `<a class="btn" style="padding:4px 10px;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/55${z}">${esc(l.tel)}</a>` : '—'}</td>
       <td><span class="tag ${esc(l.status)}">${ROT[l.status] || esc(l.status)}</span>${bloq.length ? '<div class="sub">fora das regras</div>' : ''}</td>
-      <td>${l.n_ok} de ${itens.length}</td><td class="n">${l.n_ok ? brl(l.troco_total) : '—'}</td><td class="n">${l.n_ok ? brl(l.saldo_total) : '—'}</td><td>${quali}</td></tr>`;
+      <td>${aum ? 'Aumento de margem' + (l.resumo && l.resumo.parcela ? '<div class="sub">parcela ' + brl(l.resumo.parcela) + '</div>' : '') : l.n_ok + ' de ' + itens.length}</td><td class="n">${l.n_ok ? brl(l.troco_total) : '—'}</td><td class="n">${l.n_ok ? brl(l.saldo_total) : '—'}</td><td>${quali}</td></tr>`;
     if (ABERTO === l.id) h += `<tr class="det"><td colspan="8">${l.erro ? `<p style="color:#fca5a5;margin-bottom:8px">Digitação automática não saiu: ${esc(l.erro)}</p>` : ''}${bloq.length ? `<p style="margin-bottom:8px">${bloq.map(esc).join(' ')}</p>` : ''}
       <p class="sub" style="margin-bottom:6px">${esc(l.beneficio || '')}${l.nasc ? ' · nasc. ' + l.nasc.split('-').reverse().join('/') : ''}</p>
       <table><thead><tr><th>Banco</th><th>Contrato</th><th>Parcela</th><th>Faltam</th><th>Taxa hoje</th><th>Saldo est.</th><th>Tabela</th><th>Recebe</th><th>Observação</th></tr></thead><tbody>${itens.map(x => `<tr><td>${esc(x.banco)}</td><td>${esc(x.numero || '…' + (x.contrato || ''))}</td><td>${brl(x.parcela)}</td><td>${x.faltam ?? '—'}</td><td>${x.taxaAtual ? String(x.taxaAtual).replace('.', ',') + '%' : '—'}</td><td>${x.saldo ? brl(x.saldo) : '—'}</td><td>${x.tabela ? esc(x.tabela) + ' · ' + String(x.taxaNova).replace('.', ',') + '%' : '—'}</td><td>${x.ok ? brl(x.troco) : '—'}</td><td>${esc(x.ok ? (x.obs || 'fecha') : x.motivo)}</td></tr>`).join('')}</tbody></table></td></tr>`;

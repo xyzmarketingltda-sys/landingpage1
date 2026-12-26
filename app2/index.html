@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XYZ Crédito — Aumento de margem do consignado INSS 2027</title>
+<meta name="description" content="Aposentados e pensionistas do INSS: veja quanto o reajuste de janeiro pode liberar no consignado. Simulação grátis, sem enviar extrato.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b57d0">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/app/icone-180.png">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#eceff3,#070a0f);
+ --app:light-dark(#ffffff,#10151e);
+ --ink:light-dark(#0c1420,#eef3f9);
+ --mut:light-dark(#5b6676,#9aa7b6);
+ --line:light-dark(#e4e8ee,#222b38);
+ --brand:#0b57d0;
+ --ok:#0f9d6b;--okbg:light-dark(#e6f7ef,#0c2a1e);
+ --warn:#b45309;--warnbg:light-dark(#fff4e0,#2b1d08);
+ --err:#c62828;
+ --card:light-dark(#f6f8fb,#161d28);}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.phone{max-width:460px;margin:0 auto;min-height:100vh;background:var(--app);display:flex;flex-direction:column}
+button{font:inherit;cursor:pointer;border:0}
+.hidden{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;padding:22px 20px 8px}
+.wm{font-weight:800;font-size:24px;letter-spacing:-.02em}
+.wm b{background:var(--ink);color:var(--app);padding:2px 9px;border-radius:7px}
+.tag{font-size:12px;color:var(--mut);font-weight:600}
+section{padding:8px 20px 28px;flex:1}
+h1{font-size:28px;line-height:1.12;letter-spacing:-.02em;margin:12px 0 8px}
+h1 span{color:var(--ok)}
+h2{font-size:22px;margin:8px 0 6px;letter-spacing:-.01em}
+h3{font-size:13px;color:var(--mut);margin:20px 0 8px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.sub{color:var(--mut);margin:0 0 6px;font-size:16px}
+.seg{display:inline-block;font-size:12px;font-weight:700;color:var(--brand);background:light-dark(#e8f0fd,#13233f);padding:5px 10px;border-radius:999px;margin:4px 0 2px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=tel],select{width:100%;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;font-size:18px;color:inherit}
+select{appearance:auto;font-family:inherit}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.duo.d3{grid-template-columns:2fr 1fr}
+input:focus,select:focus{outline:2px solid var(--brand);outline-offset:1px}
+.consent{display:flex;gap:10px;align-items:flex-start;margin:18px 0 6px;font-size:13.5px;color:var(--mut)}
+.consent input{width:22px;height:22px;flex:none;margin-top:1px}
+.consent a,.mini a{color:var(--brand)}
+.cta{display:block;width:100%;background:var(--brand);color:#fff;font-weight:700;font-size:17px;padding:17px;border-radius:14px;margin-top:18px;text-align:center}
+.cta:disabled{opacity:.45}
+.cta.ok{background:var(--ok)}
+.back{background:none;color:var(--mut);font-weight:600;padding:8px 0;font-size:15px}
+.mini{font-size:13px;color:var(--mut);line-height:1.5}
+.err{color:var(--err);font-size:14.5px;font-weight:600;margin:12px 0 0}
+ol.passos{margin:10px 0 4px;padding:0;list-style:none;counter-reset:p}
+ol.passos li{counter-increment:p;position:relative;padding:10px 0 10px 44px;border-bottom:1px solid var(--line);font-size:16px}
+ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:30px;height:30px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px}
+.drop{display:block;border:2px dashed var(--brand);border-radius:16px;padding:22px 16px;text-align:center;margin-top:18px;cursor:pointer;font-weight:700;color:var(--brand)}
+.drop small{display:block;font-weight:500;color:var(--mut);margin-top:4px;font-size:13px}
+.okwrap{background:var(--okbg);border-radius:20px;padding:22px 18px;text-align:center;margin:6px 0 14px}
+.okwrap .lbl{font-size:13px;color:var(--ok);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.okwrap .val{font-size:38px;font-weight:800;letter-spacing:-.02em;margin:4px 0;color:var(--ink);font-variant-numeric:tabular-nums}
+.okwrap .note{font-size:13px;color:var(--mut)}
+.aviso{background:var(--warnbg);border-radius:14px;padding:12px 14px;font-size:14px;margin:10px 0;color:var(--ink)}
+.aviso b{color:var(--warn)}
+.op{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.op .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+.op .bk{font-weight:700;font-size:16px}
+.op .badge{font-size:11px;font-weight:700;color:var(--ok);background:var(--okbg);padding:4px 9px;border-radius:999px;white-space:nowrap}
+.op.nao .badge{color:var(--mut);background:var(--line)}
+.op .grid{display:grid;grid-template-columns:1fr auto;gap:7px 12px;font-size:14.5px}
+.op .k{color:var(--mut)}
+.op .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.op .mot{font-size:14px;color:var(--mut);margin:0}
+.foot{padding:18px 20px 26px;font-size:11.5px;color:var(--mut);line-height:1.5;border-top:1px solid var(--line)}
+.spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand);animation:g 1s linear infinite;margin:0 auto}
+@keyframes g{to{transform:rotate(360deg)}}
+.val2{font-size:19px;font-weight:700}
+.esc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.esc button{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:13px 10px;color:inherit;font-size:16px;font-weight:600;line-height:1.3}
+.esc button small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
+.esc button[aria-pressed=true]{border:2px solid var(--brand);padding:12px 9px;background:light-dark(#e8f0fd,#13233f)}
+</style>
+</head>
+<body>
+<div class="phone">
+<div class="top"><div class="wm"><b>XYZ</b> <span style="font-weight:700">crédito</span></div><div class="tag">Correspondente · Quali</div></div>
+
+<section id="s-home">
+ <span class="seg">Aposentados e pensionistas do INSS</span>
+ <h1>Seu benefício sobe em janeiro. <span>Veja quanto isso libera</span></h1>
+ <p class="sub">Com o reajuste, sua margem do consignado aumenta. Descubra em segundos o valor estimado do empréstimo, sem enviar extrato.</p>
+ <label id="lt">Qual é o seu benefício?</label>
+ <select id="tipo" aria-labelledby="lt"><option value="">Escolha</option><option value="aposentadoria">Aposentadoria (idade, tempo ou especial)</option><option value="pensao">Pensão por morte</option><option value="invalidez">Aposentadoria por invalidez ou auxílio-doença</option><option value="bpc">BPC / LOAS</option></select>
+ <label id="lb">Quanto você recebe por mês do INSS?</label>
+ <div class="esc" role="group" aria-labelledby="lb"><button type="button" id="b-min" aria-pressed="false">1 salário mínimo<small>R$ 1.621,00</small></button><button type="button" id="b-out" aria-pressed="false">Outro valor<small>eu digito</small></button></div>
+ <div id="bx" class="hidden"><label for="benef">Valor do benefício, antes dos descontos</label><input id="benef" type="tel" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></div>
+ <label for="nome">Nome completo</label>
+ <input id="nome" type="text" autocomplete="name" autocapitalize="words">
+ <label for="cpf">CPF</label>
+ <input id="cpf" type="tel" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+ <label for="nasc">Data de nascimento</label>
+ <input id="nasc" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
+ <label for="tel">WhatsApp</label>
+ <input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(00) 00000-0000">
+ <div class="consent"><input type="checkbox" id="ok"><label for="ok" style="margin:0;font-weight:400;font-size:inherit">Sou o titular do benefício e autorizo a XYZ Marketing a usar meus dados, e a consultar os dados do meu benefício em base cadastral, para simular e preparar esta proposta e falar comigo pelo WhatsApp. <a href="/app2/privacidade.html">Política de privacidade</a></label></div>
+ <p class="err hidden" id="e1"></p>
+ <button class="cta" id="go1">Ver meu valor</button>
+ <p class="mini" style="margin-top:16px;text-align:center">Simular é grátis e não compromete você com nada.</p>
+</section>
+
+<section id="s-load" class="hidden" style="padding:70px 24px;text-align:center"><div class="spin"></div><h2 style="font-size:20px;margin:18px 0 4px">Calculando seu valor…</h2></section>
+
+<section id="s-res" class="hidden">
+ <div id="r"></div>
+ <p class="err hidden" id="e4"></p>
+ <button class="cta ok hidden" id="go4">Quero contratar</button>
+ <button class="back" id="b4" style="display:block;margin:10px auto 0">Fazer outra simulação</button>
+ <p class="mini" id="r-obs" style="margin-top:14px">Estimativa calculada com o benefício que você informou e o reajuste de janeiro de 2027. Se a sua margem estiver negativa hoje, o valor é menor. O valor final depende da análise do banco. A proposta oficial, com a taxa e o custo efetivo total (CET), é mostrada antes de você assinar.</p>
+</section>
+
+<section id="s-cad" class="hidden">
+ <button class="back" id="b6">‹ voltar</button>
+ <h2>Falta pouco: seus dados para a proposta</h2>
+ <p class="mini" style="font-size:15px">O banco exige estes dados. Depois de enviar, você vai para a assinatura digital do banco, com selfie.</p>
+ <h3>Dados pessoais</h3>
+ <label for="mae">Nome completo da mãe</label><input id="mae" type="text" autocomplete="off" autocapitalize="words">
+ <label for="ec">Estado civil</label><select id="ec"><option value="">Escolha</option><option>Solteiro</option><option>Casado</option><option>Divorciado</option><option>Viúvo</option><option>Separado</option><option>União Estável</option></select>
+ <h3>Documento</h3>
+ <div class="duo"><div><label for="dtipo">Documento</label><select id="dtipo"><option value="RG">RG</option><option value="CNH">CNH</option></select></div><div><label for="dnum">Número</label><input id="dnum" type="tel" inputmode="numeric" autocomplete="off"></div></div>
+ <label for="demi">Data de emissão</label><input id="demi" type="tel" inputmode="numeric" autocomplete="off" placeholder="dd/mm/aaaa">
+ <div class="duo d3"><div><label for="dorg">Órgão emissor</label><input id="dorg" type="text" autocomplete="off" placeholder="SSP" maxlength="12"></div><div><label for="duf">UF</label><select id="duf" class="ufs"></select></div></div>
+ <h3>Endereço</h3>
+ <label for="cep">CEP</label><input id="cep" type="tel" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000">
+ <label for="rua">Rua / avenida</label><input id="rua" type="text" autocomplete="address-line1">
+ <div class="duo"><div><label for="num">Número</label><input id="num" type="tel" inputmode="numeric" autocomplete="off"></div><div><label for="comp">Complemento</label><input id="comp" type="text" autocomplete="off" placeholder="opcional"></div></div>
+ <label for="bai">Bairro</label><input id="bai" type="text" autocomplete="off">
+ <div class="duo d3"><div><label for="cid">Cidade</label><input id="cid" type="text" autocomplete="address-level2"></div><div><label for="euf">UF</label><select id="euf" class="ufs"></select></div></div>
+ <p class="mini" style="margin-top:14px">O dinheiro cai na conta em que você já recebe o benefício do INSS. Por isso não pedimos conta nem senha.</p>
+ <p class="err hidden" id="e6"></p>
+ <button class="cta ok" id="go6">Enviar e ir para a assinatura</button>
+ <p class="mini" style="margin-top:12px">Ao enviar, você pede à XYZ que registre a sua proposta no banco. Nada é contratado antes da sua assinatura com selfie, e a taxa e o CET aparecem para você conferir antes.</p>
+</section>
+
+<section id="s-dig" class="hidden" style="padding:70px 24px;text-align:center"><div class="spin"></div><h2 style="font-size:20px;margin:18px 0 4px">Montando sua proposta no banco…</h2><p class="mini">Isso leva até 2 minutos. Não feche esta tela.</p></section>
+
+<section id="s-end" class="hidden" style="padding:40px 24px;text-align:center">
+ <div style="font-size:52px" aria-hidden="true">✅</div>
+ <h2 style="font-size:24px;margin:12px 0 8px" id="end-h">Pedido recebido!</h2>
+ <div class="okwrap hidden" id="end-v"><div class="lbl">Valor da sua proposta</div><div class="val" id="end-n"></div></div>
+ <a class="cta ok hidden" id="lk" style="text-decoration:none;margin:14px 0">Abrir a assinatura do banco</a>
+ <p class="mini" id="end-t" style="max-width:330px;margin:0 auto;font-size:15.5px"></p>
+ <p class="mini" style="max-width:320px;margin:14px auto 0;font-size:14px">A XYZ nunca pede senha, código ou depósito antecipado.</p>
+ <button class="back" id="b5" style="margin-top:26px">‹ voltar ao início</button>
+</section>
+
+<div class="foot">XYZ MARKETING LTDA · CNPJ 46.643.124/0001-96 · Taubaté-SP. Correspondente bancário, sem vínculo com o INSS. Empréstimo consignado em 108 parcelas, juros de 1,85% ao mês. Crédito sujeito a análise e aprovação da instituição financeira e à averbação no INSS em janeiro de 2027. <a href="/app2/privacidade.html" style="color:inherit">Política de privacidade</a>.</div>
+</div>
+<script src="/crm/config.js"></script>
+<script>
+(function(){
+ const $=i=>document.getElementById(i),so=s=>String(s||'').replace(/\D/g,''),v=i=>$(i).value.trim();
+ const telas=['s-home','s-load','s-res','s-cad','s-dig','s-end'],show=id=>{telas.forEach(s=>$(s).classList.toggle('hidden',s!==id));window.scrollTo(0,0)};
+ const erro=(id,t)=>{const e=$(id);e.textContent=t||'';e.classList.toggle('hidden',!t)};
+ const fmt=n=>'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const API=window.CRM_CONFIG.SUPABASE_URL+'/functions/v1/app-aumento',KEY=window.CRM_CONFIG.SUPABASE_ANON_KEY;
+ const post=o=>fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(o)});
+ const utm={};new URLSearchParams(location.search).forEach((x,k)=>{if(/^(utm_|fbclid|gclid)/.test(k))utm[k]=x});
+ let lead=null,modo='',visto=0;
+ function cpfOk(c){if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=Number(c[i])*(n+1-i);if(((s*10)%11)%10!==Number(c[n]))return false}return true}
+ function dataISO(i,min){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec($(i).value);if(!m)return null;const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));if(d.getUTCDate()!==+m[1]||d.getUTCMonth()!==+m[2]-1||+m[3]<min||d>new Date())return null;return m[3]+'-'+m[2]+'-'+m[1]}
+ const mData=e=>{const x=so(e.target.value).slice(0,8);e.target.value=x.replace(/(\d{2})(\d)/,'$1/$2').replace(/(\d{2})\/(\d{2})(\d)/,'$1/$2/$3')};
+ $('cpf').addEventListener('input',e=>{const x=so(e.target.value).slice(0,11);e.target.value=x.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})\.(\d{3})(\d)/,'$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/,'$1.$2.$3-$4')});
+ $('nasc').addEventListener('input',mData);$('demi').addEventListener('input',mData);
+ $('tel').addEventListener('input',e=>{const x=so(e.target.value).slice(0,11);e.target.value=x.replace(/(\d{2})(\d)/,'($1) $2').replace(/(\d{5})(\d)/,'$1-$2')});
+ $('benef').addEventListener('input',e=>{const n=Number(so(e.target.value).slice(0,7));e.target.value=n?fmt(n/100):''});
+ const esco=m=>{modo=m;$('b-min').setAttribute('aria-pressed',m==='min');$('b-out').setAttribute('aria-pressed',m==='out');$('bx').classList.toggle('hidden',m!=='out');if(m==='out')$('benef').focus()};
+ $('b-min').onclick=()=>esco('min');$('b-out').onclick=()=>esco('out');
+ $('go1').addEventListener('click',async()=>{
+   const benef=modo==='min'?1621:Number(so(v('benef')))/100;
+   const f=!$('tipo').value?['tipo','Escolha qual é o seu benefício.']:!modo?['b-min','Diga quanto você recebe do INSS.']:!(benef>=200)?['benef','Digite o valor do seu benefício.']:!/\S+\s+\S+/.test(v('nome'))?['nome','Informe seu nome completo.']:!cpfOk(so(v('cpf')))?['cpf','Confira o CPF.']:!dataISO('nasc',1900)?['nasc','Confira a data de nascimento (dia/mês/ano).']:so(v('tel')).length<10?['tel','Confira o WhatsApp, com DDD.']:!$('ok').checked?['ok','Marque a caixa de autorização para continuar.']:null;
+   if(f){$(f[0]).focus();return erro('e1',f[1])}
+   erro('e1','');show('s-load');
+   try{const r=await post({acao:'simular',tipo:$('tipo').value,benef,nome:v('nome'),cpf:so(v('cpf')),nasc:dataISO('nasc',1900),tel:so(v('tel')),aceite:true,utm}),j=await r.json().catch(()=>({}));
+     if(!r.ok||!j.ok){show('s-home');return erro('e1',j.erro||'Não foi possível calcular agora. Tente de novo em instantes.')}
+     lead={id:j.id,chave:j.chave};visto=j.valor;
+     $('r').innerHTML=j.motivo?'<h2>'+esc(j.nome)+', desta vez não vai dar</h2><div class="aviso">'+esc(j.motivo)+'</div><p class="mini" style="font-size:15px">Já tem empréstimo consignado? Veja se dá para receber um valor trocando de banco. <a href="/app/">Simular a portabilidade</a></p>'
+       :'<div class="okwrap"><div class="lbl">'+esc(j.nome)+', você pode receber cerca de</div><div class="val">'+fmt(j.valor)+'</div><div class="note">estimativa, na conta em que você recebe o benefício</div></div><div class="op"><div class="grid"><div class="k">Parcela</div><div class="v">'+j.prazo+'x de '+fmt(j.parcela)+'</div><div class="k">Taxa de juros</div><div class="v">'+String(j.taxa.toFixed(2)).replace('.',',')+'% a.m.</div><div class="k">Total pago ao final</div><div class="v">'+fmt(j.total)+'</div><div class="k">Quando libera</div><div class="v">após a averbação, em janeiro</div></div></div>';
+     $('go4').classList.toggle('hidden',!!j.motivo);$('r-obs').classList.toggle('hidden',!!j.motivo);erro('e4','');show('s-res');
+   }catch(x){show('s-home');erro('e1','Sem conexão. Confira sua internet e tente de novo.')}});
+ $('b4').onclick=$('b5').onclick=()=>show('s-home');$('b6').onclick=()=>show('s-res');
+ $('go4').onclick=()=>{show('s-cad');post({acao:'interesse',id:lead.id,chave:lead.chave}).catch(()=>{})};
+ document.querySelectorAll('select.ufs').forEach(e=>{e.innerHTML='<option value="">UF</option>'+'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ').map(u=>'<option>'+u+'</option>').join('')});
+ $('dtipo').addEventListener('change',()=>{const c=$('dtipo').value==='CNH';if(c&&!v('dorg'))$('dorg').value='DETRAN';else if(!c&&v('dorg')==='DETRAN')$('dorg').value=''});
+ ['dnum','num'].forEach(i=>$(i).addEventListener('input',e=>{e.target.value=so(e.target.value)}));
+ let cepV='';$('cep').addEventListener('input',async e=>{const x=so(e.target.value).slice(0,8);e.target.value=x.replace(/(\d{5})(\d)/,'$1-$2');if(x.length!==8||x===cepV)return;cepV=x;
+   try{const j=await (await fetch('https://viacep.com.br/ws/'+x+'/json/')).json();if(j.erro||so(v('cep'))!==x)return;$('rua').value=j.logradouro||v('rua');$('bai').value=j.bairro||v('bai');$('cid').value=j.localidade||'';$('euf').value=j.uf||'';$(v('rua')?'num':'rua').focus()}catch(y){}});
+ function fim(link,valor){
+   $('lk').classList.toggle('hidden',!link);if(link)$('lk').href=link;
+   $('end-v').classList.toggle('hidden',!(link&&valor));if(valor)$('end-n').textContent=fmt(valor);
+   $('end-h').textContent=link?'Sua proposta está pronta!':'Pedido recebido!';
+   $('end-t').textContent=link?'Toque no botão para conferir as condições e assinar com selfie no banco. Em janeiro o INSS pede a sua confirmação (anuência) no Meu INSS. Se o seu benefício estiver bloqueado para empréstimo, desbloqueie no Meu INSS.':'Vamos conferir seus dados e chamar você no WhatsApp informado para seguir com a proposta.';
+   show('s-end');
+   // vai direto para o banco; se o valor final ficou menor que o mostrado, a pessoa vê o valor certo antes de tocar no botão
+   if(link&&!(valor&&valor<visto*0.97))setTimeout(()=>{location.href=link},1200)}
+ let env=false;
+ $('go6').addEventListener('click',async()=>{if(env)return;
+   const f=!/\S+\s+\S+/.test(v('mae'))?['mae','Informe o nome completo da mãe.']:!v('ec')?['ec','Escolha o estado civil.']:so(v('dnum')).length<5?['dnum','Confira o número do documento.']:!dataISO('demi',1930)?['demi','Confira a data de emissão do documento (dia/mês/ano).']:v('dorg').length<2?['dorg','Informe o órgão emissor do documento (ex.: SSP).']:!v('duf')?['duf','Escolha o estado (UF) do documento.']:so(v('cep')).length!==8?['cep','Confira o CEP.']:!v('rua')?['rua','Informe a rua.']:!v('bai')?['bai','Informe o bairro.']:!v('cid')?['cid','Informe a cidade.']:!v('euf')?['euf','Escolha o estado (UF) do endereço.']:null;
+   if(f){$(f[0]).focus();return erro('e6',f[1])}
+   erro('e6','');env=true;show('s-dig');const id={id:lead.id,chave:lead.chave};
+   const espera=async()=>{for(let i=0;i<20;i++){await new Promise(k=>setTimeout(k,6000));try{const j=await (await post({acao:'status',...id})).json();if(j.link)return j;if(j.status==='pendente')return {}}catch(y){}}return {}};
+   const seg=l=>/^https:\/\//.test(l||'')?l:null;
+   try{const r=await post({acao:'contratar',...id,dados:{mae:v('mae'),ec:v('ec'),doc:{tipo:v('dtipo'),numero:so(v('dnum')),emissao:dataISO('demi',1930),orgao:v('dorg'),uf:v('duf')},end:{cep:so(v('cep')),rua:v('rua'),numero:v('num'),complemento:v('comp'),bairro:v('bai'),cidade:v('cid'),uf:v('euf')}}});
+     let j=await r.json().catch(()=>({}));
+     if(r.status===400){show('s-cad');erro('e6',j.erro||'Confira os dados e tente de novo.')}
+     else if(r.status===404||r.status===409){show('s-res');erro('e4',j.erro||'Não foi possível continuar agora.')}
+     else{if(j.aguarde||!j.ok)j=await espera();fim(seg(j.link),j.valor)}
+   }catch(x){const j=await espera();fim(seg(j.link),j.valor)}
+   env=false});
+})();
+</script>
+</body>
+</html>
