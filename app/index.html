@@ -258,7 +258,8 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  $('go1').addEventListener('click',()=>{
    if(!cpfOk(so($('cpf').value)))return erro('e1','Confira o CPF.');
    if(!nascISO())return erro('e1','Confira a data de nascimento (dia/mês/ano).');
-   erro('e1','');show('s-ext')});
+   erro('e1','');show('s-ext');
+   fetch(API,{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'contato',cpf:so($('cpf').value),tel:so($('tel').value),nasc:nascISO(),aceite:$('ok').checked,utm})}).catch(()=>{})});
  $('b2').addEventListener('click',()=>show('s-home'));
  $('b4').addEventListener('click',()=>{erro('e2','');show('s-ext')});
  $('b5').addEventListener('click',()=>show('s-home'));

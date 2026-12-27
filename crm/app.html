@@ -28,7 +28,7 @@ th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--suav
 td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 tr.l{cursor:pointer}tr.l:hover{background:rgba(255,255,255,.04)}
 .tag{display:inline-block;font-size:12px;border-radius:99px;padding:3px 10px;border:1px solid var(--borda);white-space:nowrap}
-.tag.simulou{color:var(--suave)}.tag.interessado{color:#fde68a;border-color:rgba(251,191,36,.5)}.tag.digitando{color:#93c5fd;border-color:rgba(59,130,246,.5)}.tag.digitado{color:#86efac;border-color:rgba(34,197,94,.5)}.tag.pendente{color:#fca5a5;border-color:rgba(239,68,68,.5)}
+.tag.simulou{color:var(--suave)}.tag.interessado{color:#fde68a;border-color:rgba(251,191,36,.5)}.tag.digitando{color:#93c5fd;border-color:rgba(59,130,246,.5)}.tag.digitado{color:#86efac;border-color:rgba(34,197,94,.5)}.tag.sem_extrato{color:#fdba74;border-color:rgba(251,146,60,.5)}.tag.pendente{color:#fca5a5;border-color:rgba(239,68,68,.5)}
 .sub{color:var(--suave);font-size:13px}
 .det td{background:rgba(2,8,22,.55);font-size:13.5px}
 .det table{min-width:0}.det th,.det td{padding:6px 10px;border:0}
@@ -53,7 +53,7 @@ const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&a
 const brl = n => Number(n || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 const cpfM = c => String(c || '').replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
 const quando = d => new Date(d).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-const ROT = { simulou: 'Só simulou', interessado: 'Quer contratar', digitando: 'Digitando…', digitado: 'Digitado', pendente: 'Digitar à mão' };
+const ROT = { simulou: 'Só simulou', interessado: 'Quer contratar', digitando: 'Digitando…', digitado: 'Digitado', pendente: 'Digitar à mão', sem_extrato: 'Não enviou o extrato' };
 let LEADS = [], QP = {}, FILTRO = 'todos', ABERTO = null;
 
 async function carregar() {
@@ -69,9 +69,9 @@ async function carregar() {
 }
 function desenhar() {
   const c = k => LEADS.filter(l => l.status === k).length, comValor = LEADS.filter(l => l.n_ok > 0);
-  $('#nums').innerHTML = [['Simularam', LEADS.length], ['Com valor liberado', comValor.length], ['Querem contratar', c('interessado') + c('pendente')], ['Digitados', c('digitado')],
+  $('#nums').innerHTML = [['Simularam', LEADS.length - c('sem_extrato')], ['Não enviaram o extrato', c('sem_extrato')], ['Com valor liberado', comValor.length], ['Querem contratar', c('interessado') + c('pendente')], ['Digitados', c('digitado')],
     ['Saldo a portar (com valor)', brl(comValor.reduce((s, l) => s + Number(l.saldo_total || 0), 0))]].map(([a, b]) => `<div><span>${a}</span><b>${b}</b></div>`).join('');
-  const F = [['todos', 'Todos'], ['valor', 'Com valor liberado'], ['interessado', 'Querem contratar'], ['digitado', 'Digitados'], ['pendente', 'Digitar à mão'], ['aumento', 'Aumento de margem']];
+  const F = [['todos', 'Todos'], ['valor', 'Com valor liberado'], ['interessado', 'Querem contratar'], ['digitado', 'Digitados'], ['pendente', 'Digitar à mão'], ['sem_extrato', 'Não enviaram o extrato'], ['aumento', 'Aumento de margem']];
   $('#filtros').innerHTML = F.map(([k, r]) => `<button data-f="${k}" class="${FILTRO === k ? 'sel' : ''}">${r}</button>`).join('');
   const L = LEADS.filter(l => FILTRO === 'todos' ? true : FILTRO === 'valor' ? l.n_ok > 0 : FILTRO === 'aumento' ? l.origem === 'aumento' : l.status === FILTRO);
   $('#vazio').hidden = L.length > 0;
@@ -81,7 +81,7 @@ function desenhar() {
     let h = `<tr class="l" data-id="${l.id}"><td>${quando(l.criado_em)}</td><td><b>${esc(l.nome || 'Sem nome')}</b><div class="sub">${cpfM(l.cpf)}${l.utm && l.utm.utm_source ? ' · ' + esc(l.utm.utm_source) : ''}</div></td>
       <td>${z ? `<a class="btn" style="padding:4px 10px;font-size:13px" target="_blank" rel="noopener" href="https://wa.me/55${z}">${esc(l.tel)}</a>` : '—'}</td>
       <td><span class="tag ${esc(l.status)}">${ROT[l.status] || esc(l.status)}</span>${bloq.length ? '<div class="sub">fora das regras</div>' : ''}</td>
-      <td>${aum ? 'Aumento de margem' + (l.resumo && l.resumo.parcela ? '<div class="sub">parcela ' + brl(l.resumo.parcela) + '</div>' : '') : l.n_ok + ' de ' + itens.length}</td><td class="n">${l.n_ok ? brl(l.troco_total) : '—'}</td><td class="n">${l.n_ok ? brl(l.saldo_total) : '—'}</td><td>${quali}</td></tr>`;
+      <td>${aum ? 'Aumento de margem' + (l.resumo && l.resumo.parcela ? '<div class="sub">parcela ' + brl(l.resumo.parcela) + '</div>' : '') : l.status === 'sem_extrato' ? '—' : l.n_ok + ' de ' + itens.length}</td><td class="n">${l.n_ok ? brl(l.troco_total) : '—'}</td><td class="n">${l.n_ok ? brl(l.saldo_total) : '—'}</td><td>${quali}</td></tr>`;
     if (ABERTO === l.id) h += `<tr class="det"><td colspan="8">${l.erro ? `<p style="color:#fca5a5;margin-bottom:8px">Digitação automática não saiu: ${esc(l.erro)}</p>` : ''}${bloq.length ? `<p style="margin-bottom:8px">${bloq.map(esc).join(' ')}</p>` : ''}
       <p class="sub" style="margin-bottom:6px">${esc(l.beneficio || '')}${l.nasc ? ' · nasc. ' + l.nasc.split('-').reverse().join('/') : ''}</p>
       <table><thead><tr><th>Banco</th><th>Contrato</th><th>Parcela</th><th>Faltam</th><th>Taxa hoje</th><th>Saldo est.</th><th>Tabela</th><th>Recebe</th><th>Observação</th></tr></thead><tbody>${itens.map(x => `<tr><td>${esc(x.banco)}</td><td>${esc(x.numero || '…' + (x.contrato || ''))}</td><td>${brl(x.parcela)}</td><td>${x.faltam ?? '—'}</td><td>${x.taxaAtual ? String(x.taxaAtual).replace('.', ',') + '%' : '—'}</td><td>${x.saldo ? brl(x.saldo) : '—'}</td><td>${x.tabela ? esc(x.tabela) + ' · ' + String(x.taxaNova).replace('.', ',') + '%' : '—'}</td><td>${x.ok ? brl(x.troco) : '—'}</td><td>${esc(x.ok ? (x.obs || 'fecha') : x.motivo)}</td></tr>`).join('')}</tbody></table></td></tr>`;
