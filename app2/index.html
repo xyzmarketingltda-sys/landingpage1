@@ -81,6 +81,11 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 .esc button small{display:block;font-weight:500;font-size:13px;color:var(--mut)}
 .esc button[aria-pressed=true]{border:2px solid var(--brand);padding:12px 9px;background:light-dark(#e8f0fd,#13233f)}
 </style>
+<script>
+/* Pixel do Meta: só registra a visita e "teve um cadastro". Sem correspondência avançada, sem eventos automáticos e sem nenhum dado digitado. */
+window.PIXEL='1668319007576200';window.pxLead=function(){if(window.PIXEL&&window.fbq&&!window.__pl&&!/teste-interno/.test(location.search)){window.__pl=1;fbq('track','Lead')}};
+if(window.PIXEL){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('set','autoConfig',false,window.PIXEL);fbq('init',window.PIXEL);if(!/teste-interno/.test(location.search))fbq('track','PageView')}
+</script>
 </head>
 <body>
 <div class="phone">
@@ -196,7 +201,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    try{let decl=false;
      if(!lead||cpfL!==so(v('cpf'))){const r=await post({acao:'iniciar',cpf:so(v('cpf')),tel:so(v('tel')),aceite:true,utm}),j=await r.json().catch(()=>({}));
        if(!r.ok||!j.ok){show('s-home');return erro('e1',j.erro||'Não foi possível continuar agora. Tente de novo em instantes.')}
-       lead={id:j.id,chave:j.chave};cpfL=so(v('cpf'));decl=!j.base}
+       lead={id:j.id,chave:j.chave};cpfL=so(v('cpf'));decl=!j.base;pxLead()}
      conf=false;erro('e3','');if(decl)return show('s-dec');
      await valor({nasc:dataISO('nasc',1900)},'s-home','e1');
    }catch(x){show('s-home');erro('e1',semNet)}});

@@ -78,6 +78,11 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 .spin{width:44px;height:44px;border-radius:50%;border:4px solid var(--line);border-top-color:var(--brand);animation:g 1s linear infinite;margin:0 auto}
 @keyframes g{to{transform:rotate(360deg)}}
 </style>
+<script>
+/* Pixel do Meta: só registra a visita e "teve um cadastro". Sem correspondência avançada, sem eventos automáticos e sem nenhum dado digitado. */
+window.PIXEL='1668319007576200';window.pxLead=function(){if(window.PIXEL&&window.fbq&&!window.__pl&&!/teste-interno/.test(location.search)){window.__pl=1;fbq('track','Lead')}};
+if(window.PIXEL){!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');fbq('set','autoConfig',false,window.PIXEL);fbq('init',window.PIXEL);if(!/teste-interno/.test(location.search))fbq('track','PageView')}
+</script>
 </head>
 <body>
 <div class="phone">
@@ -258,7 +263,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  $('go1').addEventListener('click',()=>{
    if(!cpfOk(so($('cpf').value)))return erro('e1','Confira o CPF.');
    if(!nascISO())return erro('e1','Confira a data de nascimento (dia/mês/ano).');
-   erro('e1','');show('s-ext');
+   erro('e1','');show('s-ext');pxLead();
    fetch(API,{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify({acao:'contato',cpf:so($('cpf').value),tel:so($('tel').value),nasc:nascISO(),aceite:$('ok').checked,utm})}).catch(()=>{})});
  $('b2').addEventListener('click',()=>show('s-home'));
  $('b4').addEventListener('click',()=>{erro('e2','');show('s-ext')});
