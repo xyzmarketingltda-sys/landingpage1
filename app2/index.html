@@ -94,27 +94,18 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(00) 00000-0000">
  <label for="cpf">Seu CPF</label>
  <input id="cpf" type="tel" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+ <label for="nasc">Sua data de nascimento</label>
+ <input id="nasc" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
  <p class="err hidden" id="e1"></p>
  <button class="cta" id="go1">Ver meu valor</button>
  <p class="mini" style="margin-top:12px;text-align:center">Ao tocar em "Ver meu valor", você confirma que é o titular do CPF e autoriza a XYZ Marketing a consultar os dados do seu benefício em base cadastral para simular esta proposta e a falar com você pelo WhatsApp. Simular é grátis. <a href="/app2/privacidade.html">Política de privacidade</a></p>
 </section>
 
-<section id="s-tab" class="hidden">
- <h2>Veja quanto o aumento libera</h2>
- <div class="okwrap"><div class="lbl">Quem recebe 1 salário mínimo libera cerca de</div><div class="val">R$ 1.868,84</div><div class="note">108x de R$ 42,70, total de R$ 4.611,60</div></div>
- <div class="op"><div class="grid"><div class="k">Recebe R$ 2.000</div><div class="v">cerca de R$ 1.317<br><small style="font-weight:400">108x de R$ 30,10</small></div><div class="k">Recebe R$ 3.000</div><div class="v">cerca de R$ 1.976<br><small style="font-weight:400">108x de R$ 45,15</small></div><div class="k">Recebe R$ 4.000</div><div class="v">cerca de R$ 2.634<br><small style="font-weight:400">108x de R$ 60,20</small></div><div class="k">Recebe R$ 5.000</div><div class="v">cerca de R$ 3.293<br><small style="font-weight:400">108x de R$ 75,25</small></div></div></div>
- <button class="cta ok" id="go5">Quero contratar</button>
- <p class="mini" style="margin-top:12px">Juros de 1,85% ao mês. O dinheiro cai na conta em que você recebe o benefício, depois da averbação em janeiro. O valor é uma estimativa e depende da sua margem e da análise do banco. Não atendemos BPC/LOAS nem aposentadoria por invalidez.</p>
-</section>
-
-<section id="s-conf" class="hidden">
- <h2>Vamos puxar a sua proposta</h2>
- <p class="mini" style="font-size:15px">Com estes dois dados, buscamos o seu cadastro e mostramos o valor exato.</p>
- <label for="nasc">Sua data de nascimento</label><input id="nasc" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
- <label for="mae">Nome completo da sua mãe</label><input id="mae" type="text" autocomplete="off" autocapitalize="words">
- <p class="err hidden" id="e2"></p>
- <button class="cta" id="go2">Ver meu valor exato</button>
- <a class="back hidden" id="ext2" style="display:block;text-align:center;margin:14px auto 0" href="/app/?utm_source=app2&utm_campaign=app2_extrato">Prefiro enviar o extrato do INSS</a>
+<section id="s-ext" class="hidden">
+ <h2>Não encontramos o seu cadastro</h2>
+ <p class="mini" style="font-size:15px">Confira se o CPF e a data de nascimento estão certos. Se estiverem, envie o extrato de empréstimos do Meu INSS (PDF) para continuar.</p>
+ <a class="cta" style="text-decoration:none;margin:18px 0 6px" href="/app/?utm_source=app2&utm_campaign=app2_extrato">Enviar meu extrato do INSS</a>
+ <button class="back" id="b7" style="display:block;margin:12px auto 0">‹ corrigir meus dados</button>
 </section>
 
 <section id="s-dec" class="hidden">
@@ -131,7 +122,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 <section id="s-res" class="hidden">
  <div id="r"></div>
  <p class="err hidden" id="e4"></p>
- <button class="cta ok hidden" id="go4">Continuar com este valor</button>
+ <button class="cta ok hidden" id="go4">Quero contratar</button>
  <button class="back" id="b4" style="display:block;margin:10px auto 0">Fazer outra simulação</button>
  <p class="mini" id="r-obs" style="margin-top:14px">Estimativa calculada com o valor do seu benefício e o reajuste previsto para janeiro de 2027. O valor final depende da análise do banco. A proposta oficial, com a taxa e o custo efetivo total (CET), é mostrada antes de você assinar.</p>
 </section>
@@ -142,8 +133,8 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <p class="mini" style="font-size:15px">O banco exige estes dados. Depois de enviar, você vai para a assinatura digital do banco, com selfie.</p>
  <h3>Dados pessoais</h3>
  <div id="cad-id"><label for="nome">Seu nome completo</label><input id="nome" type="text" autocomplete="name" autocapitalize="words">
- <label for="nasc2">Sua data de nascimento</label><input id="nasc2" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
- <label for="mae2">Nome completo da sua mãe</label><input id="mae2" type="text" autocomplete="off" autocapitalize="words"></div>
+ <label for="nasc2">Sua data de nascimento</label><input id="nasc2" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa"></div>
+ <label for="mae2">Nome completo da sua mãe</label><input id="mae2" type="text" autocomplete="off" autocapitalize="words">
  <label for="ec">Estado civil</label><select id="ec"><option value="">Escolha</option><option>Solteiro</option><option>Casado</option><option>Divorciado</option><option>Viúvo</option><option>Separado</option><option>União Estável</option></select>
  <h3>Documento</h3>
  <div class="duo"><div><label for="dtipo">Documento</label><select id="dtipo"><option value="RG">RG</option><option value="CNH">CNH</option></select></div><div><label for="dnum">Número</label><input id="dnum" type="tel" inputmode="numeric" autocomplete="off"></div></div>
@@ -180,14 +171,14 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 <script>
 (function(){
  const $=i=>document.getElementById(i),so=s=>String(s||'').replace(/\D/g,''),v=i=>$(i).value.trim();
- const telas=['s-home','s-tab','s-conf','s-dec','s-load','s-res','s-cad','s-dig','s-end'],show=id=>{telas.forEach(s=>$(s).classList.toggle('hidden',s!==id));window.scrollTo(0,0)};
+ const telas=['s-home','s-ext','s-dec','s-load','s-res','s-cad','s-dig','s-end'],show=id=>{telas.forEach(s=>$(s).classList.toggle('hidden',s!==id));window.scrollTo(0,0)};
  const erro=(id,t)=>{const e=$(id);e.textContent=t||'';e.classList.toggle('hidden',!t)};
  const fmt=n=>'R$ '+Number(n).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
  const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const API=window.CRM_CONFIG.SUPABASE_URL+'/functions/v1/app-aumento',KEY=window.CRM_CONFIG.SUPABASE_ANON_KEY;
  const post=o=>fetch(API,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(o)});
  const utm={};new URLSearchParams(location.search).forEach((x,k)=>{if(/^(utm_|fbclid|gclid)/.test(k))utm[k]=x});
- let lead=null,modo='',visto=0,conf=false,base=true;
+ let lead=null,modo='',visto=0,conf=false,cpfL='';
  function cpfOk(c){if(c.length!==11||/^(\d)\1{10}$/.test(c))return false;for(const n of[9,10]){let s=0;for(let i=0;i<n;i++)s+=Number(c[i])*(n+1-i);if(((s*10)%11)%10!==Number(c[n]))return false}return true}
  function dataISO(i,min){const m=/^(\d{2})\/(\d{2})\/(\d{4})$/.exec($(i).value);if(!m)return null;const d=new Date(Date.UTC(+m[3],+m[2]-1,+m[1]));if(d.getUTCDate()!==+m[1]||d.getUTCMonth()!==+m[2]-1||+m[3]<min||d>new Date())return null;return m[3]+'-'+m[2]+'-'+m[1]}
  const mData=e=>{const x=so(e.target.value).slice(0,8);e.target.value=x.replace(/(\d{2})(\d)/,'$1/$2').replace(/(\d{2})\/(\d{2})(\d)/,'$1/$2/$3')};
@@ -199,12 +190,15 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  $('b-min').onclick=()=>esco('min');$('b-out').onclick=()=>esco('out');
  const semNet='Sem conexão. Confira sua internet e tente de novo.';
  $('go1').addEventListener('click',async()=>{
-   const f=so(v('tel')).length<10?['tel','Confira o celular, com DDD.']:!cpfOk(so(v('cpf')))?['cpf','Confira o CPF.']:null;
+   const f=so(v('tel')).length<10?['tel','Confira o celular, com DDD.']:!cpfOk(so(v('cpf')))?['cpf','Confira o CPF.']:!dataISO('nasc',1900)?['nasc','Confira a data de nascimento (dia/mês/ano).']:null;
    if(f){$(f[0]).focus();return erro('e1',f[1])}
    erro('e1','');show('s-load');
-   try{const r=await post({acao:'iniciar',cpf:so(v('cpf')),tel:so(v('tel')),aceite:true,utm}),j=await r.json().catch(()=>({}));
-     if(!r.ok||!j.ok){show('s-home');return erro('e1',j.erro||'Não foi possível continuar agora. Tente de novo em instantes.')}
-     lead={id:j.id,chave:j.chave};conf=false;$('nasc').value=$('mae').value='';erro('e2','');erro('e3','');$('ext2').classList.add('hidden');$('go2').classList.remove('hidden');base=j.base;show('s-tab');
+   try{let decl=false;
+     if(!lead||cpfL!==so(v('cpf'))){const r=await post({acao:'iniciar',cpf:so(v('cpf')),tel:so(v('tel')),aceite:true,utm}),j=await r.json().catch(()=>({}));
+       if(!r.ok||!j.ok){show('s-home');return erro('e1',j.erro||'Não foi possível continuar agora. Tente de novo em instantes.')}
+       lead={id:j.id,chave:j.chave};cpfL=so(v('cpf'));decl=!j.base}
+     conf=false;erro('e3','');if(decl)return show('s-dec');
+     await valor({nasc:dataISO('nasc',1900)},'s-home','e1');
    }catch(x){show('s-home');erro('e1',semNet)}});
  function mostra(j){visto=j.valor;
    $('r').innerHTML=j.motivo?'<h2>Desta vez não vai dar</h2><div class="aviso">'+esc(j.motivo)+'</div><p class="mini" style="font-size:15px">Já tem empréstimo consignado? Veja se dá para receber um valor trocando de banco. <a href="/app/">Simular a portabilidade</a></p>'
@@ -214,17 +208,15 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    try{const r=await post({acao:'valor',id:lead.id,chave:lead.chave,...o}),j=await r.json().catch(()=>({}));
      if(!r.ok||!j.ok){show(tela);return erro(e,j.erro||'Não foi possível calcular agora. Tente de novo em instantes.')}
      if(j.declarar)return show('s-dec');
-     if(j.extrato){show('s-conf');$('ext2').classList.remove('hidden');if(j.fim)$('go2').classList.add('hidden');return erro('e2',j.fim?'Não conseguimos confirmar os dados por aqui. Envie o extrato de empréstimos do Meu INSS (PDF) para ver o seu valor.':'Não conseguimos confirmar com esses dados. Confira a data e o nome da mãe como está no seu documento, ou envie o extrato do INSS.')}
-     conf=tela==='s-conf';mostra(j);
+     if(j.extrato)return show('s-ext');
+     conf=tela==='s-home';mostra(j);
    }catch(x){show(tela);erro(e,semNet)}}
- $('go5').onclick=()=>{post({acao:'interesse',id:lead.id,chave:lead.chave}).catch(()=>{});show(base?'s-conf':'s-dec')};
- $('go2').addEventListener('click',()=>{const f=!dataISO('nasc',1900)?['nasc','Confira a data de nascimento (dia/mês/ano).']:!/\S+\s+\S+/.test(v('mae'))?['mae','Informe o nome completo da mãe.']:null;
-   if(f){$(f[0]).focus();return erro('e2',f[1])}valor({nasc:dataISO('nasc',1900),mae:v('mae')},'s-conf','e2')});
+ $('b7').onclick=()=>show('s-home');
  $('go3').addEventListener('click',()=>{const benef=modo==='min'?1621:Number(so(v('benef')))/100;
    const f=!modo?['b-min','Toque em quanto você recebe do INSS.']:!(benef>=200)?['benef','Digite o valor do seu benefício.']:null;
    if(f){$(f[0]).focus();return erro('e3',f[1])}valor({benef},'s-dec','e3')});
- $('b4').onclick=$('b5').onclick=()=>show('s-home');$('b6').onclick=()=>show('s-res');
- $('go4').onclick=()=>show('s-cad');
+ $('b4').onclick=$('b5').onclick=()=>{lead=null;show('s-home')};$('b6').onclick=()=>show('s-res');
+ $('go4').onclick=()=>{if(!conf&&!v('nasc2'))$('nasc2').value=v('nasc');show('s-cad');post({acao:'interesse',id:lead.id,chave:lead.chave}).catch(()=>{})};
  document.querySelectorAll('select.ufs').forEach(e=>{e.innerHTML='<option value="">UF</option>'+'AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ').map(u=>'<option>'+u+'</option>').join('')});
  $('dtipo').addEventListener('change',()=>{const c=$('dtipo').value==='CNH';if(c&&!v('dorg'))$('dorg').value='DETRAN';else if(!c&&v('dorg')==='DETRAN')$('dorg').value=''});
  ['dnum','num'].forEach(i=>$(i).addEventListener('input',e=>{e.target.value=so(e.target.value)}));
@@ -240,7 +232,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
    if(link&&!(valor&&valor<visto*0.97))setTimeout(()=>{location.href=link},1200)}
  let env=false;
  $('go6').addEventListener('click',async()=>{if(env)return;
-   const f=!conf&&!/\S+\s+\S+/.test(v('nome'))?['nome','Informe seu nome completo.']:!conf&&!dataISO('nasc2',1900)?['nasc2','Confira a sua data de nascimento (dia/mês/ano).']:!conf&&!/\S+\s+\S+/.test(v('mae2'))?['mae2','Informe o nome completo da mãe.']:!v('ec')?['ec','Escolha o estado civil.']:so(v('dnum')).length<5?['dnum','Confira o número do documento.']:!dataISO('demi',1930)?['demi','Confira a data de emissão do documento (dia/mês/ano).']:v('dorg').length<2?['dorg','Informe o órgão emissor do documento (ex.: SSP).']:!v('duf')?['duf','Escolha o estado (UF) do documento.']:so(v('cep')).length!==8?['cep','Confira o CEP.']:!v('rua')?['rua','Informe a rua.']:!v('bai')?['bai','Informe o bairro.']:!v('cid')?['cid','Informe a cidade.']:!v('euf')?['euf','Escolha o estado (UF) do endereço.']:null;
+   const f=!conf&&!/\S+\s+\S+/.test(v('nome'))?['nome','Informe seu nome completo.']:!conf&&!dataISO('nasc2',1900)?['nasc2','Confira a sua data de nascimento (dia/mês/ano).']:!/\S+\s+\S+/.test(v('mae2'))?['mae2','Informe o nome completo da mãe.']:!v('ec')?['ec','Escolha o estado civil.']:so(v('dnum')).length<5?['dnum','Confira o número do documento.']:!dataISO('demi',1930)?['demi','Confira a data de emissão do documento (dia/mês/ano).']:v('dorg').length<2?['dorg','Informe o órgão emissor do documento (ex.: SSP).']:!v('duf')?['duf','Escolha o estado (UF) do documento.']:so(v('cep')).length!==8?['cep','Confira o CEP.']:!v('rua')?['rua','Informe a rua.']:!v('bai')?['bai','Informe o bairro.']:!v('cid')?['cid','Informe a cidade.']:!v('euf')?['euf','Escolha o estado (UF) do endereço.']:null;
    if(f){$(f[0]).focus();return erro('e6',f[1])}
    erro('e6','');env=true;show('s-dig');const id={id:lead.id,chave:lead.chave};
    const espera=async()=>{for(let i=0;i<20;i++){await new Promise(k=>setTimeout(k,6000));try{const j=await (await post({acao:'status',...id})).json();if(j.link)return j;if(j.status==='pendente')return {}}catch(y){}}return {}};
