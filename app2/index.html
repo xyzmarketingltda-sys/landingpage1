@@ -100,12 +100,13 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
 </section>
 
 <section id="s-conf" class="hidden">
- <h2>Só confirme que é você</h2>
- <p class="mini" style="font-size:15px">É para proteger os seus dados: ninguém vê o seu valor só com o seu CPF.</p>
+ <div class="okwrap"><div class="lbl">Quem recebe 1 salário mínimo libera cerca de</div><div class="val">R$ 1.868,84</div><div class="note">108x de R$ 42,70, juros de 1,85% ao mês, total de R$ 4.611,60. Sujeito a análise do banco.</div></div>
+ <h2>Agora veja o seu valor exato</h2>
+ <p class="mini" style="font-size:15px">Só confirme que é você. Assim ninguém vê os seus dados usando o seu CPF.</p>
  <label for="nasc">Sua data de nascimento</label><input id="nasc" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
  <label for="mae">Nome completo da sua mãe</label><input id="mae" type="text" autocomplete="off" autocapitalize="words">
  <p class="err hidden" id="e2"></p>
- <button class="cta" id="go2">Mostrar meu valor</button>
+ <button class="cta" id="go2">Ver meu valor exato</button>
  <a class="back hidden" id="ext2" style="display:block;text-align:center;margin:14px auto 0" href="/app/?utm_source=app2&utm_campaign=app2_extrato">Prefiro enviar o extrato do INSS</a>
 </section>
 
