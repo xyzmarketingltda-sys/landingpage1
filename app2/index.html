@@ -90,23 +90,17 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <span class="seg">Aposentados e pensionistas do INSS</span>
  <h1>Seu benefício sobe em janeiro. <span>Veja quanto isso libera</span></h1>
  <p class="sub">Com o reajuste, sua margem do consignado aumenta. Descubra em segundos o valor estimado do empréstimo, sem enviar extrato.</p>
- <label id="lt">Qual é o seu benefício?</label>
- <select id="tipo" aria-labelledby="lt"><option value="">Escolha</option><option value="aposentadoria">Aposentadoria (idade, tempo ou especial)</option><option value="pensao">Pensão por morte</option><option value="invalidez">Aposentadoria por invalidez ou auxílio-doença</option><option value="bpc">BPC / LOAS</option></select>
- <label id="lb">Quanto você recebe por mês do INSS?</label>
+ <label for="tel">Seu celular (WhatsApp)</label>
+ <input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(00) 00000-0000">
+ <label for="cpf">Seu CPF</label>
+ <input id="cpf" type="tel" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
+ <label id="lb">Quanto você recebe do INSS por mês?</label>
  <div class="esc" role="group" aria-labelledby="lb"><button type="button" id="b-min" aria-pressed="false">1 salário mínimo<small>R$ 1.621,00</small></button><button type="button" id="b-out" aria-pressed="false">Outro valor<small>eu digito</small></button></div>
  <div id="bx" class="hidden"><label for="benef">Valor do benefício, antes dos descontos</label><input id="benef" type="tel" inputmode="numeric" autocomplete="off" placeholder="R$ 0,00"></div>
- <label for="nome">Nome completo</label>
- <input id="nome" type="text" autocomplete="name" autocapitalize="words">
- <label for="cpf">CPF</label>
- <input id="cpf" type="tel" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00">
- <label for="nasc">Data de nascimento</label>
- <input id="nasc" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
- <label for="tel">WhatsApp</label>
- <input id="tel" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="(00) 00000-0000">
  <div class="consent"><input type="checkbox" id="ok"><label for="ok" style="margin:0;font-weight:400;font-size:inherit">Sou o titular do benefício e autorizo a XYZ Marketing a usar meus dados, e a consultar os dados do meu benefício em base cadastral, para simular e preparar esta proposta e falar comigo pelo WhatsApp. <a href="/app2/privacidade.html">Política de privacidade</a></label></div>
  <p class="err hidden" id="e1"></p>
  <button class="cta" id="go1">Ver meu valor</button>
- <p class="mini" style="margin-top:16px;text-align:center">Simular é grátis e não compromete você com nada.</p>
+ <p class="mini" style="margin-top:16px;text-align:center">Simular é grátis e não compromete você com nada. Não atendemos BPC/LOAS nem aposentadoria por invalidez.</p>
 </section>
 
 <section id="s-load" class="hidden" style="padding:70px 24px;text-align:center"><div class="spin"></div><h2 style="font-size:20px;margin:18px 0 4px">Calculando seu valor…</h2></section>
@@ -124,6 +118,8 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <h2>Falta pouco: seus dados para a proposta</h2>
  <p class="mini" style="font-size:15px">O banco exige estes dados. Depois de enviar, você vai para a assinatura digital do banco, com selfie.</p>
  <h3>Dados pessoais</h3>
+ <label for="nome">Seu nome completo</label><input id="nome" type="text" autocomplete="name" autocapitalize="words">
+ <label for="nasc">Sua data de nascimento</label><input id="nasc" type="tel" inputmode="numeric" autocomplete="bday" placeholder="dd/mm/aaaa">
  <label for="mae">Nome completo da mãe</label><input id="mae" type="text" autocomplete="off" autocapitalize="words">
  <label for="ec">Estado civil</label><select id="ec"><option value="">Escolha</option><option>Solteiro</option><option>Casado</option><option>Divorciado</option><option>Viúvo</option><option>Separado</option><option>União Estável</option></select>
  <h3>Documento</h3>
@@ -150,6 +146,7 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  <div class="okwrap hidden" id="end-v"><div class="lbl">Valor da sua proposta</div><div class="val" id="end-n"></div></div>
  <a class="cta ok hidden" id="lk" style="text-decoration:none;margin:14px 0">Abrir a assinatura do banco</a>
  <p class="mini" id="end-t" style="max-width:330px;margin:0 auto;font-size:15.5px"></p>
+ <a class="cta hidden" id="ext" style="text-decoration:none;margin:14px 0" href="/app/?utm_source=app2&utm_campaign=app2_extrato">Enviar meu extrato do INSS</a>
  <p class="mini" style="max-width:320px;margin:14px auto 0;font-size:14px">A XYZ nunca pede senha, código ou depósito antecipado.</p>
  <button class="back" id="b5" style="margin-top:26px">‹ voltar ao início</button>
 </section>
@@ -179,14 +176,14 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  $('b-min').onclick=()=>esco('min');$('b-out').onclick=()=>esco('out');
  $('go1').addEventListener('click',async()=>{
    const benef=modo==='min'?1621:Number(so(v('benef')))/100;
-   const f=!$('tipo').value?['tipo','Escolha qual é o seu benefício.']:!modo?['b-min','Diga quanto você recebe do INSS.']:!(benef>=200)?['benef','Digite o valor do seu benefício.']:!/\S+\s+\S+/.test(v('nome'))?['nome','Informe seu nome completo.']:!cpfOk(so(v('cpf')))?['cpf','Confira o CPF.']:!dataISO('nasc',1900)?['nasc','Confira a data de nascimento (dia/mês/ano).']:so(v('tel')).length<10?['tel','Confira o WhatsApp, com DDD.']:!$('ok').checked?['ok','Marque a caixa de autorização para continuar.']:null;
+   const f=so(v('tel')).length<10?['tel','Confira o celular, com DDD.']:!cpfOk(so(v('cpf')))?['cpf','Confira o CPF.']:!modo?['b-min','Toque em quanto você recebe do INSS.']:!(benef>=200)?['benef','Digite o valor do seu benefício.']:!$('ok').checked?['ok','Marque a caixa de autorização para continuar.']:null;
    if(f){$(f[0]).focus();return erro('e1',f[1])}
    erro('e1','');show('s-load');
-   try{const r=await post({acao:'simular',tipo:$('tipo').value,benef,nome:v('nome'),cpf:so(v('cpf')),nasc:dataISO('nasc',1900),tel:so(v('tel')),aceite:true,utm}),j=await r.json().catch(()=>({}));
+   try{const r=await post({acao:'simular',benef,cpf:so(v('cpf')),tel:so(v('tel')),aceite:true,utm}),j=await r.json().catch(()=>({}));
      if(!r.ok||!j.ok){show('s-home');return erro('e1',j.erro||'Não foi possível calcular agora. Tente de novo em instantes.')}
      lead={id:j.id,chave:j.chave};visto=j.valor;
-     $('r').innerHTML=j.motivo?'<h2>'+esc(j.nome)+', desta vez não vai dar</h2><div class="aviso">'+esc(j.motivo)+'</div><p class="mini" style="font-size:15px">Já tem empréstimo consignado? Veja se dá para receber um valor trocando de banco. <a href="/app/">Simular a portabilidade</a></p>'
-       :'<div class="okwrap"><div class="lbl">'+esc(j.nome)+', você pode receber cerca de</div><div class="val">'+fmt(j.valor)+'</div><div class="note">estimativa, na conta em que você recebe o benefício</div></div><div class="op"><div class="grid"><div class="k">Parcela</div><div class="v">'+j.prazo+'x de '+fmt(j.parcela)+'</div><div class="k">Taxa de juros</div><div class="v">'+String(j.taxa.toFixed(2)).replace('.',',')+'% a.m.</div><div class="k">Total pago ao final</div><div class="v">'+fmt(j.total)+'</div><div class="k">Quando libera</div><div class="v">após a averbação, em janeiro</div></div></div>';
+     $('r').innerHTML=j.motivo?'<h2>Desta vez não vai dar</h2><div class="aviso">'+esc(j.motivo)+'</div><p class="mini" style="font-size:15px">Já tem empréstimo consignado? Veja se dá para receber um valor trocando de banco. <a href="/app/">Simular a portabilidade</a></p>'
+       :'<div class="okwrap"><div class="lbl">Você pode receber cerca de</div><div class="val">'+fmt(j.valor)+'</div><div class="note">estimativa, na conta em que você recebe o benefício</div></div><div class="op"><div class="grid"><div class="k">Parcela</div><div class="v">'+j.prazo+'x de '+fmt(j.parcela)+'</div><div class="k">Taxa de juros</div><div class="v">'+String(j.taxa.toFixed(2)).replace('.',',')+'% a.m.</div><div class="k">Total pago ao final</div><div class="v">'+fmt(j.total)+'</div><div class="k">Quando libera</div><div class="v">após a averbação, em janeiro</div></div></div>';
      $('go4').classList.toggle('hidden',!!j.motivo);$('r-obs').classList.toggle('hidden',!!j.motivo);erro('e4','');show('s-res');
    }catch(x){show('s-home');erro('e1','Sem conexão. Confira sua internet e tente de novo.')}});
  $('b4').onclick=$('b5').onclick=()=>show('s-home');$('b6').onclick=()=>show('s-res');
@@ -197,21 +194,21 @@ ol.passos li::before{content:counter(p);position:absolute;left:0;top:9px;width:3
  let cepV='';$('cep').addEventListener('input',async e=>{const x=so(e.target.value).slice(0,8);e.target.value=x.replace(/(\d{5})(\d)/,'$1-$2');if(x.length!==8||x===cepV)return;cepV=x;
    try{const j=await (await fetch('https://viacep.com.br/ws/'+x+'/json/')).json();if(j.erro||so(v('cep'))!==x)return;$('rua').value=j.logradouro||v('rua');$('bai').value=j.bairro||v('bai');$('cid').value=j.localidade||'';$('euf').value=j.uf||'';$(v('rua')?'num':'rua').focus()}catch(y){}});
  function fim(link,valor){
-   $('lk').classList.toggle('hidden',!link);if(link)$('lk').href=link;
+   $('lk').classList.toggle('hidden',!link);$('ext').classList.toggle('hidden',!!link);if(link)$('lk').href=link;
    $('end-v').classList.toggle('hidden',!(link&&valor));if(valor)$('end-n').textContent=fmt(valor);
    $('end-h').textContent=link?'Sua proposta está pronta!':'Pedido recebido!';
-   $('end-t').textContent=link?'Toque no botão para conferir as condições e assinar com selfie no banco. Em janeiro o INSS pede a sua confirmação (anuência) no Meu INSS. Se o seu benefício estiver bloqueado para empréstimo, desbloqueie no Meu INSS.':'Vamos conferir seus dados e chamar você no WhatsApp informado para seguir com a proposta.';
+   $('end-t').textContent=link?'Toque no botão para conferir as condições e assinar com selfie no banco. Em janeiro o INSS pede a sua confirmação (anuência) no Meu INSS. Se o seu benefício estiver bloqueado para empréstimo, desbloqueie no Meu INSS.':'Vamos conferir seus dados e chamar você no WhatsApp para seguir com a proposta. Para agilizar, envie o extrato de empréstimos do Meu INSS (PDF).';
    show('s-end');
    // vai direto para o banco; se o valor final ficou menor que o mostrado, a pessoa vê o valor certo antes de tocar no botão
    if(link&&!(valor&&valor<visto*0.97))setTimeout(()=>{location.href=link},1200)}
  let env=false;
  $('go6').addEventListener('click',async()=>{if(env)return;
-   const f=!/\S+\s+\S+/.test(v('mae'))?['mae','Informe o nome completo da mãe.']:!v('ec')?['ec','Escolha o estado civil.']:so(v('dnum')).length<5?['dnum','Confira o número do documento.']:!dataISO('demi',1930)?['demi','Confira a data de emissão do documento (dia/mês/ano).']:v('dorg').length<2?['dorg','Informe o órgão emissor do documento (ex.: SSP).']:!v('duf')?['duf','Escolha o estado (UF) do documento.']:so(v('cep')).length!==8?['cep','Confira o CEP.']:!v('rua')?['rua','Informe a rua.']:!v('bai')?['bai','Informe o bairro.']:!v('cid')?['cid','Informe a cidade.']:!v('euf')?['euf','Escolha o estado (UF) do endereço.']:null;
+   const f=!/\S+\s+\S+/.test(v('nome'))?['nome','Informe seu nome completo.']:!dataISO('nasc',1900)?['nasc','Confira a sua data de nascimento (dia/mês/ano).']:!/\S+\s+\S+/.test(v('mae'))?['mae','Informe o nome completo da mãe.']:!v('ec')?['ec','Escolha o estado civil.']:so(v('dnum')).length<5?['dnum','Confira o número do documento.']:!dataISO('demi',1930)?['demi','Confira a data de emissão do documento (dia/mês/ano).']:v('dorg').length<2?['dorg','Informe o órgão emissor do documento (ex.: SSP).']:!v('duf')?['duf','Escolha o estado (UF) do documento.']:so(v('cep')).length!==8?['cep','Confira o CEP.']:!v('rua')?['rua','Informe a rua.']:!v('bai')?['bai','Informe o bairro.']:!v('cid')?['cid','Informe a cidade.']:!v('euf')?['euf','Escolha o estado (UF) do endereço.']:null;
    if(f){$(f[0]).focus();return erro('e6',f[1])}
    erro('e6','');env=true;show('s-dig');const id={id:lead.id,chave:lead.chave};
    const espera=async()=>{for(let i=0;i<20;i++){await new Promise(k=>setTimeout(k,6000));try{const j=await (await post({acao:'status',...id})).json();if(j.link)return j;if(j.status==='pendente')return {}}catch(y){}}return {}};
    const seg=l=>/^https:\/\//.test(l||'')?l:null;
-   try{const r=await post({acao:'contratar',...id,dados:{mae:v('mae'),ec:v('ec'),doc:{tipo:v('dtipo'),numero:so(v('dnum')),emissao:dataISO('demi',1930),orgao:v('dorg'),uf:v('duf')},end:{cep:so(v('cep')),rua:v('rua'),numero:v('num'),complemento:v('comp'),bairro:v('bai'),cidade:v('cid'),uf:v('euf')}}});
+   try{const r=await post({acao:'contratar',...id,dados:{nome:v('nome'),nasc:dataISO('nasc',1900),mae:v('mae'),ec:v('ec'),doc:{tipo:v('dtipo'),numero:so(v('dnum')),emissao:dataISO('demi',1930),orgao:v('dorg'),uf:v('duf')},end:{cep:so(v('cep')),rua:v('rua'),numero:v('num'),complemento:v('comp'),bairro:v('bai'),cidade:v('cid'),uf:v('euf')}}});
      let j=await r.json().catch(()=>({}));
      if(r.status===400){show('s-cad');erro('e6',j.erro||'Confira os dados e tente de novo.')}
      else if(r.status===404||r.status===409){show('s-res');erro('e4',j.erro||'Não foi possível continuar agora.')}
