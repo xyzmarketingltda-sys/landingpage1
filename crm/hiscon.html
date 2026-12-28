@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Analisar HISCON · XYZ CRM</title>
+<title>Verificar seguro · XYZ CRM</title>
 <meta name="robots" content="noindex,nofollow">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -63,15 +63,17 @@ td.n{text-align:right}tr.exc td{color:#8ba0bf}
 @media(max-width:700px){.chk{grid-template-columns:1fr}}
 @media(max-width:700px){.marg{grid-template-columns:1fr 1fr}main{padding:14px}}
 @media print{header,#drop,.acoes,.aviso,.sub{display:none}body{background:#fff;color:#000}.vidro{background:#fff;border-color:#ccc}.al p,.al .det{color:#000}}
+/* atendentes: só o leitor de seguro. O resto abre para admin e advogados, depois de conferir o perfil */
+body.so-seguro .so-analise{display:none!important}
 </style>
 </head>
-<body>
+<body class="so-seguro">
 <header><div class="marca" style="cursor:pointer" title="Voltar para a página inicial" onclick="location.href=document.getElementById('voltar').href">XYZ <span>CRM</span></div><a class="voltar" id="voltar" href="./">← Voltar ao CRM</a></header>
 <main>
-  <h1>🔎 Analisar HISCON e contratos</h1>
-  <p class="sub">Arraste o <b>HISCON</b> (Histórico de Empréstimo Consignado do Meu INSS) e/ou os <b>contratos</b> baixados dos bancos — o sistema reconhece cada um sozinho. A leitura é feita aqui no seu computador — o arquivo não é enviado para lugar nenhum.<br>
+  <h1 id="tit">🔎 Verificar seguro prestamista</h1>
+  <p class="sub so-analise">Arraste o <b>HISCON</b> (Histórico de Empréstimo Consignado do Meu INSS) e/ou os <b>contratos</b> baixados dos bancos — o sistema reconhece cada um sozinho. A leitura é feita aqui no seu computador — o arquivo não é enviado para lugar nenhum.<br>
   <span class="mais">📎 <b>Para aprofundar</b>, solte junto: <b>extrato de pagamentos</b> (histórico de créditos do Meu INSS), <b>Registrato</b> do Banco Central (contas e empréstimos), <b>carta de concessão</b> e <b>CNIS</b>. O sistema cruza cada um com o HISCON do mesmo cliente.<span id="prev-box" hidden> · <a id="ir-prev" href="previdenciario.html">⚖️ Revisão do benefício (Previdenciário)</a></span></span></p>
-  <label id="drop" class="vidro"><input type="file" id="arq" accept="application/pdf" multiple hidden>
+  <label id="drop" class="vidro so-analise"><input type="file" id="arq" accept="application/pdf" multiple hidden>
     <b>📄 Solte HISCONs, contratos e anexos aqui ou clique para escolher</b><small>Pode mandar vários de uma vez (PDF) — HISCON, contratos, extrato de pagamentos, Registrato, carta de concessão, CNIS</small></label>
   <div id="erro" class="erro"></div>
 
@@ -89,8 +91,8 @@ td.n{text-align:right}tr.exc td{color:#8ba0bf}
     <div id="lote-soma" hidden style="margin-top:12px;padding:12px 14px;border:1px solid rgba(34,197,94,.45);border-radius:12px;background:rgba(34,197,94,.06)"></div>
     <div class="tab" id="lote-tab" hidden><table><thead><tr><th>Arquivo</th><th>Cliente</th><th>CPF</th><th>Banco</th><th style="text-align:right">Seguro</th><th style="text-align:right">Pacote</th><th>Onde achou</th></tr></thead><tbody id="lote-lista"></tbody></table></div>
   </section>
-  <div id="saida"></div>
-  <p class="aviso">⚖️ Análise automática de <b>indícios</b> a partir do HISCON, para triagem. Cada alerta precisa ser confirmado com o contrato e analisado pelo advogado antes de qualquer ação. Parâmetros usados: teto de juros 1,85% a.m. (empréstimo) e 2,46% a.m. (cartão), prazo máximo de 96 parcelas (108 a partir de 19/05/2026).</p>
+  <div id="saida" class="so-analise"></div>
+  <p class="aviso so-analise">⚖️ Análise automática de <b>indícios</b> a partir do HISCON, para triagem. Cada alerta precisa ser confirmado com o contrato e analisado pelo advogado antes de qualquer ação. Parâmetros usados: teto de juros 1,85% a.m. (empréstimo) e 2,46% a.m. (cartão), prazo máximo de 96 parcelas (108 a partir de 19/05/2026).</p>
 </main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -113,6 +115,7 @@ try {
   const { data: { session } } = await sb.auth.getSession(); window.__sb = sb;
   if (!session) location.href = './';
   else sb.from('perfis').select('id,nome,papel').eq('id', session.user.id).single().then(({ data }) => {
+    if (data && ['admin', 'advogado'].includes(data.papel)) { window.PODE_ANALISE = true; document.body.classList.remove('so-seguro'); $('#tit').textContent = '🔎 Analisar HISCON e contratos'; document.title = 'Analisar HISCON · XYZ CRM'; }
     if (data && ['admin', 'advogado'].includes(data.papel)) { window.PODE_PREV = true; $('#prev-box').hidden = false; }
     if (data && window.XYZPresenca && !/[?&]embed=1/.test(location.search)) XYZPresenca.entrar(sb, data, {}); });
 } catch (e) { location.href = './'; }
@@ -127,6 +130,7 @@ $('#arq').onchange = e => { processar([...e.target.files]); e.target.value = '';
 
 const HISCONS = [], ANEXOS = [], CARTOES = [];
 async function processar(arqs) {
+  if (!window.PODE_ANALISE) return;   // atendente usa só o leitor de seguro
   $('#erro').textContent = '';
   const pdfs = arqs.filter(f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name));
   // HISCONs primeiro, para os contratos e anexos poderem ser ligados ao cliente
