@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>YVX — Extração de Leads e Enriquecimento de Dados | XYZ Marketing</title>
+<meta name="description" content="Plataforma YVX: extraia leads segmentados por cidade, estado, renda e espécie de benefício. Enriqueça CPFs com telefone e endereço. Dados B2C sob demanda.">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://xyzmarketing.com.br/yvx/">
+<link rel="icon" href="/favicon.ico"><link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#07080f;--card:#0d1017;--border:#1a1f2e;--blue:#3b82f6;--blue2:#2563eb;--green:#22c55e;--red:#ef4444;--txt:#e2e8f0;--txt2:#94a3b8;--font:'Inter',sans-serif;--head:'Space Grotesk',sans-serif}
+body{font-family:var(--font);background:var(--bg);color:var(--txt);min-height:100vh;line-height:1.6}
+a{color:var(--blue);text-decoration:none}
+.wrap{max-width:1100px;margin:0 auto;padding:0 20px}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border)}
+.brand{font-family:var(--head);font-size:1.3rem;font-weight:700;color:#fff;display:flex;gap:6px;align-items:baseline}
+.brand .mark{color:var(--blue)}
+.top nav a{color:var(--txt2);margin-left:20px;font-size:.85rem}
+.top nav a:hover{color:#fff}
+/* login */
+#loginBox{max-width:400px;margin:80px auto;text-align:center}
+#loginBox h1{font-family:var(--head);font-size:2rem;margin-bottom:8px}
+#loginBox p{color:var(--txt2);margin-bottom:24px;font-size:.9rem}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:16px;text-align:left}
+.field label{font-size:.8rem;color:var(--txt2);font-weight:500}
+.field input,.field select{background:#151924;border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:#fff;font-size:.95rem;outline:none;width:100%}
+.field input:focus,.field select:focus{border-color:var(--blue)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--blue);color:#fff;border:none;border-radius:8px;padding:12px 24px;font-size:.95rem;font-weight:600;cursor:pointer;width:100%;transition:background .2s}
+.btn:hover{background:var(--blue2)}
+.btn.sm{padding:8px 16px;width:auto;font-size:.85rem}
+.btn.outline{background:transparent;border:1px solid var(--border);color:var(--txt)}
+.btn.outline:hover{border-color:var(--blue);color:var(--blue)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.erro{color:var(--red);font-size:.85rem;margin-top:8px}
+/* painel */
+#painel{display:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin:32px 0}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:20px}
+.stat .num{font-family:var(--head);font-size:2rem;font-weight:700;color:#fff}
+.stat .lab{font-size:.8rem;color:var(--txt2);margin-top:4px}
+.tabs{display:flex;gap:8px;margin:24px 0 16px}
+.tab{padding:10px 20px;border-radius:8px;font-size:.9rem;font-weight:600;cursor:pointer;background:#151924;border:1px solid var(--border);color:var(--txt2)}
+.tab.active{background:var(--blue);border-color:var(--blue);color:#fff}
+/* seção de extração */
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;margin-bottom:24px}
+.card h2{font-family:var(--head);font-size:1.2rem;margin-bottom:16px}
+.filtros{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.resultado{margin-top:16px}
+.resultado table{width:100%;border-collapse:collapse;font-size:.8rem}
+.resultado th,.resultado td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.resultado th{color:var(--txt2);font-weight:600;position:sticky;top:0;background:var(--card)}
+.resultado td{color:var(--txt)}
+.table-wrap{max-height:400px;overflow:auto;border:1px solid var(--border);border-radius:8px}
+.info{font-size:.85rem;color:var(--txt2);margin-top:8px}
+/* enriquecimento */
+.enrich-result{background:#151924;border-radius:8px;padding:16px;margin-top:16px;font-size:.9rem}
+.enrich-result dt{color:var(--txt2);font-size:.8rem;margin-top:8px}
+.enrich-result dd{color:#fff;margin-left:0}
+/* footer */
+.lgpd{margin:40px 0 20px;padding:20px;background:#151924;border-radius:12px;font-size:.8rem;color:var(--txt2);text-align:center;line-height:1.7}
+.lgpd strong{color:var(--txt)}
+footer{text-align:center;padding:20px 0;color:var(--txt2);font-size:.8rem;border-top:1px solid var(--border)}
+/* responsivo */
+@media(max-width:600px){
+  .filtros{grid-template-columns:1fr}
+  .stats{grid-template-columns:1fr 1fr}
+  .tabs{flex-wrap:wrap}
+  .top nav{display:none}
+}
+.loader{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <a class="brand" href="/"><span class="mark">XYZ</span><span>Marketing</span></a>
+  <nav><a href="/">Início</a><a href="/agencia-de-marketing/">Agência</a><a href="/contato">Contato</a></nav>
+</header>
+
+<!-- LOGIN -->
+<div id="loginBox">
+  <h1>🔑 YVX</h1>
+  <p>Plataforma de extração de leads e enriquecimento de dados B2C.</p>
+  <form id="formLogin" autocomplete="on">
+    <div class="field"><label>E-mail</label><input type="email" id="inEmail" required autocomplete="email"></div>
+    <div class="field"><label>Senha</label><input type="password" id="inSenha" required autocomplete="current-password"></div>
+    <button class="btn" type="submit">Entrar</button>
+    <div class="erro hidden" id="erroLogin"></div>
+  </form>
+  <p style="margin-top:24px;font-size:.8rem;color:var(--txt2)">Não tem conta? Entre em contato pelo <a href="https://wa.me/5512996816324?text=Olá! Quero contratar créditos do YVX." target="_blank" rel="noopener">WhatsApp</a>.</p>
+</div>
+
+<!-- PAINEL -->
+<div id="painel">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-top:24px;flex-wrap:wrap;gap:12px">
+    <h1 style="font-family:var(--head);font-size:1.5rem">Olá, <span id="nomeUser"></span></h1>
+    <button class="btn sm outline" onclick="sair()">Sair</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><div class="num" id="saldoNum">—</div><div class="lab">Créditos disponíveis</div></div>
+    <div class="stat"><div class="num" id="usadosNum">—</div><div class="lab">Créditos usados</div></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="extrai" onclick="trocarTab(this)">📋 Extrair Leads</div>
+    <div class="tab" data-tab="enriquece" onclick="trocarTab(this)">🔍 Enriquecer CPF</div>
+    <div class="tab" data-tab="historico" onclick="trocarTab(this)">📊 Histórico</div>
+  </div>
+
+  <!-- ABA: EXTRAÇÃO -->
+  <div class="card" id="tab-extrai">
+    <h2>Extrair leads da base</h2>
+    <p style="font-size:.85rem;color:var(--txt2);margin-bottom:16px">Cada linha extraída consome 1 crédito. Aplique os filtros e clique em "Consultar".</p>
+    <div class="filtros" id="filtrosBox">
+      <div class="field"><label>UF do benefício</label><select id="fUf"><option value="">Todas</option></select></div>
+      <div class="field"><label>Cidade</label><input id="fCidade" placeholder="Ex.: São Paulo"></div>
+      <div class="field"><label>Espécie (código)</label><input id="fEspecie" placeholder="Ex.: 41, 42"></div>
+      <div class="field"><label>Situação</label><select id="fSituacao"><option value="">Todas</option><option>ATIVO</option><option>CESSADO</option><option>SUSPENSO</option></select></div>
+      <div class="field"><label>Renda mínima (R$)</label><input id="fRendaMin" type="number" placeholder="Ex.: 1500"></div>
+      <div class="field"><label>Renda máxima (R$)</label><input id="fRendaMax" type="number" placeholder="Ex.: 5000"></div>
+      <div class="field"><label>Idade mínima</label><input id="fIdadeMin" type="number" placeholder="Ex.: 55"></div>
+      <div class="field"><label>Idade máxima</label><input id="fIdadeMax" type="number" placeholder="Ex.: 80"></div>
+      <div class="field"><label>Sexo</label><select id="fSexo"><option value="">Todos</option><option value="M">Masculino</option><option value="F">Feminino</option></select></div>
+      <div class="field"><label>Limite de linhas</label><input id="fLimite" type="number" value="100" min="1" max="5000"></div>
+    </div>
+    <div style="display:flex;gap:12px;align-items:center">
+      <button class="btn sm" onclick="extrair()">Consultar</button>
+      <button class="btn sm outline hidden" id="btnBaixar" onclick="baixarCSV()">⬇ Baixar CSV</button>
+      <span class="info" id="infoExtrai"></span>
+    </div>
+    <div class="resultado hidden" id="resultExtrai">
+      <div class="table-wrap"><table id="tabelaLeads"><thead></thead><tbody></tbody></table></div>
+    </div>
+  </div>
+
+  <!-- ABA: ENRIQUECIMENTO -->
+  <div class="card hidden" id="tab-enriquece">
+    <h2>Enriquecer CPF</h2>
+    <p style="font-size:.85rem;color:var(--txt2);margin-bottom:16px">Digite um CPF para buscar telefone celular e endereço. Consome 1 crédito por consulta.</p>
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+      <div class="field" style="flex:1;min-width:200px"><label>CPF</label><input id="inCpfEnrich" placeholder="000.000.000-00" maxlength="14"></div>
+      <button class="btn sm" onclick="enriquecer()" style="margin-bottom:16px">Consultar</button>
+    </div>
+    <div class="erro hidden" id="erroEnrich"></div>
+    <div class="enrich-result hidden" id="resultEnrich"></div>
+  </div>
+
+  <!-- ABA: HISTÓRICO -->
+  <div class="card hidden" id="tab-historico">
+    <h2>Histórico de consumo</h2>
+    <div class="table-wrap" style="max-height:300px"><table id="tabelaHist"><thead><tr><th>Data</th><th>Tipo</th><th>Qtd</th><th>Detalhe</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</div>
+
+<div class="lgpd">
+  <strong>Conformidade LGPD</strong><br>
+  A XYZ Marketing LTDA (CNPJ 46.643.124/0001-96) opera em conformidade com a Lei Geral de Proteção de Dados (Lei 13.709/2018). Os dados disponibilizados nesta plataforma são provenientes de bases próprias, legitimamente adquiridas e utilizadas para fins de marketing direto e intermediação de negócios, conforme art. 7º, V e IX da LGPD. O tratamento respeita os princípios de finalidade, adequação, necessidade e segurança. Para solicitações sobre seus dados pessoais, entre em contato: xyzmarketingltda@gmail.com.
+</div>
+
+<footer>&copy; 2026 XYZ Marketing LTDA — Todos os direitos reservados.</footer>
+</div>
+
+<script>
+const SUPA = "https://kzxuppvojbrzofunxbpq.supabase.co";
+const ANON = "sb_publishable_hhnM0vs-002F6ir5VNQ7dw_0d-3yHHy";
+let SESSAO = null; // {id, nome, email, creditos}
+let YVX_URL = null;
+let ultimaExtracao = null;
+
+// — Supabase RPC helper
+async function rpc(fn, body) {
+  const r = await fetch(SUPA + "/rest/v1/rpc/" + fn, {
+    method: "POST", headers: {"Content-Type":"application/json","apikey":ANON,"Authorization":"Bearer "+ANON},
+    body: JSON.stringify(body)
+  });
+  return r.json();
+}
+
+// — Buscar URL do servidor YVX
+async function buscarURL() {
+  try {
+    const r = await rpc("yvx_url", {});
+    if (r && r.url) YVX_URL = r.url;
+  } catch(e) {}
+}
+
+// — Login
+document.getElementById("formLogin").onsubmit = async function(e) {
+  e.preventDefault();
+  const btn = this.querySelector("button");
+  const erro = document.getElementById("erroLogin");
+  erro.classList.add("hidden");
+  btn.disabled = true; btn.innerHTML = '<span class="loader"></span>';
+  try {
+    const r = await rpc("yvx_cliente_login", {p_email: document.getElementById("inEmail").value, p_senha: document.getElementById("inSenha").value});
+    if (r && r.ok) {
+      SESSAO = r;
+      localStorage.setItem("yvx_sessao", JSON.stringify(r));
+      mostrarPainel();
+    } else {
+      erro.textContent = (r && r.erro) || "E-mail ou senha incorretos";
+      erro.classList.remove("hidden");
+    }
+  } catch(ex) {
+    erro.textContent = "Erro de conexão. Tente novamente.";
+    erro.classList.remove("hidden");
+  }
+  btn.disabled = false; btn.textContent = "Entrar";
+};
+
+function mostrarPainel() {
+  document.getElementById("loginBox").style.display = "none";
+  document.getElementById("painel").style.display = "block";
+  document.getElementById("nomeUser").textContent = SESSAO.nome;
+  document.getElementById("saldoNum").textContent = SESSAO.creditos.toLocaleString("pt-BR");
+  buscarURL();
+  atualizarSaldo();
+  popularUFs();
+}
+
+async function atualizarSaldo() {
+  const r = await rpc("yvx_cliente_saldo", {p_cliente_id: SESSAO.id});
+  if (r && r.ok) {
+    SESSAO.creditos = r.creditos;
+    document.getElementById("saldoNum").textContent = r.creditos.toLocaleString("pt-BR");
+  }
+}
+
+function sair() {
+  SESSAO = null; YVX_URL = null;
+  localStorage.removeItem("yvx_sessao");
+  document.getElementById("painel").style.display = "none";
+  document.getElementById("loginBox").style.display = "block";
+}
+
+// — Tabs
+function trocarTab(el) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  el.classList.add("active");
+  ["extrai","enriquece","historico"].forEach(t => {
+    document.getElementById("tab-"+t).classList.toggle("hidden", t !== el.dataset.tab);
+  });
+  if (el.dataset.tab === "historico") carregarHistorico();
+}
+
+// — UFs
+const UFS = ["AC","AL","AM","AP","BA","CE","DF","ES","GO","MA","MG","MS","MT","PA","PB","PE","PI","PR","RJ","RN","RO","RR","RS","SC","SE","SP","TO"];
+function popularUFs() {
+  const sel = document.getElementById("fUf");
+  if (sel.options.length > 1) return;
+  UFS.forEach(u => { const o = document.createElement("option"); o.value = u; o.textContent = u; sel.appendChild(o); });
+}
+
+// — Extração
+async function extrair() {
+  if (!YVX_URL) { alert("O servidor YVX está offline. Tente novamente em alguns minutos."); return; }
+  const limite = Math.min(5000, Math.max(1, parseInt(document.getElementById("fLimite").value) || 100));
+  if (limite > SESSAO.creditos) { alert("Créditos insuficientes. Você tem " + SESSAO.creditos + " créditos."); return; }
+
+  const filtros = {};
+  const v = id => document.getElementById(id).value.trim();
+  if (v("fUf")) filtros.uf = v("fUf");
+  if (v("fCidade")) filtros.cidade = v("fCidade");
+  if (v("fEspecie")) filtros.especie = v("fEspecie");
+  if (v("fSituacao")) filtros.situacao = v("fSituacao");
+  if (v("fRendaMin")) filtros.renda_min = parseInt(v("fRendaMin"));
+  if (v("fRendaMax")) filtros.renda_max = parseInt(v("fRendaMax"));
+  if (v("fIdadeMin")) filtros.idade_min = parseInt(v("fIdadeMin"));
+  if (v("fIdadeMax")) filtros.idade_max = parseInt(v("fIdadeMax"));
+  if (v("fSexo")) filtros.sexo = v("fSexo");
+  filtros.limite = limite;
+
+  const info = document.getElementById("infoExtrai");
+  info.innerHTML = '<span class="loader"></span> Consultando...';
+  document.getElementById("resultExtrai").classList.add("hidden");
+  document.getElementById("btnBaixar").classList.add("hidden");
+
+  try {
+    const r = await fetch(YVX_URL + "/plataforma/extrai", {
+      method: "POST",
+      headers: {"Content-Type":"application/json","Authorization":"Bearer " + SESSAO.id},
+      body: JSON.stringify(filtros)
+    });
+    const d = await r.json();
+    if (d.erro) { info.textContent = "❌ " + d.erro; return; }
+    ultimaExtracao = d;
+    renderTabela(d.colunas, d.linhas);
+    info.textContent = d.linhas.length + " lead(s) encontrado(s). " + d.creditos_consumidos + " crédito(s) consumido(s). Saldo: " + d.saldo;
+    SESSAO.creditos = d.saldo;
+    document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
+    document.getElementById("btnBaixar").classList.remove("hidden");
+  } catch(e) {
+    info.textContent = "❌ Erro de conexão com o servidor.";
+  }
+}
+
+function renderTabela(cols, linhas) {
+  const thead = document.querySelector("#tabelaLeads thead");
+  const tbody = document.querySelector("#tabelaLeads tbody");
+  thead.innerHTML = "<tr>" + cols.map(c => "<th>" + c + "</th>").join("") + "</tr>";
+  tbody.innerHTML = linhas.map(l => "<tr>" + cols.map(c => "<td>" + (l[c]||"") + "</td>").join("") + "</tr>").join("");
+  document.getElementById("resultExtrai").classList.remove("hidden");
+}
+
+function baixarCSV() {
+  if (!ultimaExtracao) return;
+  const {colunas, linhas} = ultimaExtracao;
+  let csv = colunas.join(";") + "\n";
+  linhas.forEach(l => { csv += colunas.map(c => '"' + (l[c]||"").replace(/"/g,'""') + '"').join(";") + "\n"; });
+  const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "leads_yvx_" + new Date().toISOString().slice(0,10) + ".csv";
+  a.click();
+}
+
+// — Enriquecimento
+async function enriquecer() {
+  if (!YVX_URL) { alert("O servidor YVX está offline."); return; }
+  const cpf = document.getElementById("inCpfEnrich").value.replace(/\D/g,"");
+  if (cpf.length !== 11) { alert("CPF inválido. Digite 11 dígitos."); return; }
+  if (SESSAO.creditos < 1) { alert("Créditos insuficientes."); return; }
+
+  const erro = document.getElementById("erroEnrich");
+  const result = document.getElementById("resultEnrich");
+  erro.classList.add("hidden"); result.classList.add("hidden");
+
+  try {
+    const r = await fetch(YVX_URL + "/plataforma/enriquece/" + cpf, {
+      headers: {"Authorization":"Bearer " + SESSAO.id}
+    });
+    const d = await r.json();
+    if (d.erro) { erro.textContent = "❌ " + d.erro; erro.classList.remove("hidden"); return; }
+    // Montar resultado
+    let html = "<dl>";
+    if (d.celular) html += "<dt>Celular</dt><dd>" + d.celular + "</dd>";
+    if (d.enderecos && d.enderecos.length) {
+      const e = d.enderecos[0];
+      html += "<dt>Endereço</dt><dd>" + [e.LOGRADOURO, e.NUMERO, e.COMPLEMENTO, e.BAIRRO, e.CIDADE, e.UF, e.CEP].filter(Boolean).join(", ") + "</dd>";
+      if (e.SEXO) html += "<dt>Sexo</dt><dd>" + e.SEXO + "</dd>";
+      if (e.NOME_MAE) html += "<dt>Nome da mãe</dt><dd>" + e.NOME_MAE + "</dd>";
+    }
+    if (!d.celular && (!d.enderecos || !d.enderecos.length)) html += "<dt>Resultado</dt><dd>Nenhum dado encontrado para este CPF.</dd>";
+    html += "</dl>";
+    html += "<p style='margin-top:12px;font-size:.8rem;color:var(--txt2)'>Saldo restante: " + d.saldo + " créditos</p>";
+    result.innerHTML = html;
+    result.classList.remove("hidden");
+    SESSAO.creditos = d.saldo;
+    document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
+  } catch(e) {
+    erro.textContent = "❌ Erro de conexão com o servidor.";
+    erro.classList.remove("hidden");
+  }
+}
+
+// — Histórico (futuro: buscar do Supabase)
+async function carregarHistorico() {
+  // Por enquanto placeholder
+  document.querySelector("#tabelaHist tbody").innerHTML = "<tr><td colspan='4' style='text-align:center;color:var(--txt2)'>Em breve</td></tr>";
+}
+
+// — Máscara CPF
+document.getElementById("inCpfEnrich").addEventListener("input", function() {
+  let v = this.value.replace(/\D/g,"").slice(0,11);
+  if (v.length > 9) v = v.slice(0,3)+"."+v.slice(3,6)+"."+v.slice(6,9)+"-"+v.slice(9);
+  else if (v.length > 6) v = v.slice(0,3)+"."+v.slice(3,6)+"."+v.slice(6);
+  else if (v.length > 3) v = v.slice(0,3)+"."+v.slice(3);
+  this.value = v;
+});
+
+// — Auto-login
+(function(){
+  const s = localStorage.getItem("yvx_sessao");
+  if (s) { try { SESSAO = JSON.parse(s); if (SESSAO && SESSAO.id) mostrarPainel(); } catch(e){} }
+})();
+</script>
+</body>
+</html>
