@@ -247,7 +247,15 @@ function mostrarPainel() {
   document.getElementById("saldoNum").textContent = SESSAO.creditos.toLocaleString("pt-BR");
   buscarURL();
   atualizarSaldo();
+  atualizarUsados();
   popularUFs();
+}
+
+async function atualizarUsados() {
+  try {
+    const r = await rpc("yvx_cliente_usados", {p_cliente_id: SESSAO.id});
+    if (r && r.ok) document.getElementById("usadosNum").textContent = r.usados.toLocaleString("pt-BR");
+  } catch(e) {}
 }
 
 async function atualizarSaldo() {
@@ -320,6 +328,7 @@ async function extrair() {
     info.textContent = d.linhas.length + " lead(s) encontrado(s). " + d.creditos_consumidos + " crédito(s) consumido(s). Saldo: " + d.saldo;
     SESSAO.creditos = d.saldo;
     document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
+    atualizarUsados();
     document.getElementById("btnBaixar").classList.remove("hidden");
   } catch(e) {
     info.textContent = "❌ Erro de conexão com o servidor.";
@@ -379,6 +388,7 @@ async function enriquecer() {
     result.classList.remove("hidden");
     SESSAO.creditos = d.saldo;
     document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
+    atualizarUsados();
   } catch(e) {
     erro.textContent = "❌ Erro de conexão com o servidor.";
     erro.classList.remove("hidden");
@@ -430,6 +440,7 @@ async function enriquecerLote() {
     SESSAO.creditos = d.saldo;
     document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
     info.textContent = "✅ " + d.enriquecidos + " de " + cpfs.length + " CPFs enriquecidos. " + d.creditos_consumidos + " crédito(s). Saldo: " + d.saldo;
+    atualizarUsados();
     document.getElementById("btnBaixarLote").classList.remove("hidden");
   } catch(e) {
     info.textContent = "❌ Erro de conexão com o servidor.";
@@ -459,10 +470,25 @@ function baixarLoteCSV() {
   a.click();
 }
 
-// — Histórico (futuro: buscar do Supabase)
+// — Histórico
 async function carregarHistorico() {
-  // Por enquanto placeholder
-  document.querySelector("#tabelaHist tbody").innerHTML = "<tr><td colspan='4' style='text-align:center;color:var(--txt2)'>Em breve</td></tr>";
+  const tbody = document.querySelector("#tabelaHist tbody");
+  tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;color:var(--txt2)'><span class='loader'></span></td></tr>";
+  try {
+    const r = await rpc("yvx_cliente_historico", {p_cliente_id: SESSAO.id});
+    if (r && r.ok && r.itens && r.itens.length) {
+      tbody.innerHTML = r.itens.map(i => {
+        const d = new Date(i.data);
+        const fmt = d.toLocaleDateString("pt-BR") + " " + d.toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+        const tipo = i.tipo === "extracao" ? "Extração" : i.tipo === "enriquecimento" ? "Enriquecimento" : i.tipo === "enriquecimento_lote" ? "Lote" : i.tipo;
+        return "<tr><td>" + fmt + "</td><td>" + tipo + "</td><td>" + i.qtd + "</td><td>" + (i.detalhe||"") + "</td></tr>";
+      }).join("");
+    } else {
+      tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;color:var(--txt2)'>Nenhum consumo registrado ainda.</td></tr>";
+    }
+  } catch(e) {
+    tbody.innerHTML = "<tr><td colspan='4' style='text-align:center;color:var(--txt2)'>Erro ao carregar histórico.</td></tr>";
+  }
 }
 
 // — Máscara CPF
