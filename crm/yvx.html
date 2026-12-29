@@ -53,10 +53,10 @@ button:disabled{opacity:.5}
 </head>
 <body hidden>
 <main>
-<header><div><div class="logo">YVX</div><div class="sub">Consulta por CPF na base do INSS</div></div>
+<header><div><div class="logo">YVX</div><div class="sub">Consulta por CPF ou nome na base do INSS</div></div>
   <div class="linha" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="status" id="st"><i></i><span id="st-t">verificando o servidor…</span></span><a class="btn" id="b-crm" href="./">← CRM</a><button type="button" id="b-sair" hidden>Sair</button></div></header>
 
-<form class="busca" id="f"><input id="cpf" placeholder="Digite o CPF" inputmode="numeric" autocomplete="off" maxlength="14" autofocus><button id="b">Consultar</button></form>
+<form class="busca" id="f"><input id="cpf" placeholder="Digite o CPF ou nome completo" autocomplete="off" maxlength="80" autofocus><button id="b">Consultar</button></form>
 <div style="margin-top:12px"><button type="button" id="b-meus" style="border-color:rgba(251,191,36,.5)">🎯 Oportunidades dos meus clientes</button></div>
 <div id="saida"></div>
 <details class="aviso" id="hist-box" hidden><summary style="cursor:pointer"><b>Consultas dos últimos 30 dias</b> <span class="sub">(só o administrador vê)</span></summary><div id="hist" style="margin-top:10px"></div><div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--borda)"><button type="button" id="b-chave">Copiar a chave do servidor</button> <span class="sub">O programa INICIAR YVX pede esta chave uma única vez, na primeira vez que abre. Não passe para ninguém.</span></div></details>
@@ -519,24 +519,99 @@ async function servidor() {
   return on;
 }
 const desligado = () => `<div class="aviso"><b style="color:#fca5a5">O servidor da base está desligado.</b><br>A consulta só funciona com o computador do escritório ligado e o programa <b>INICIAR YVX</b> aberto.${SRV && SRV.visto_em ? ' Última vez ligado: ' + new Date(SRV.visto_em).toLocaleString('pt-BR') + '.' : ''}</div>`;
-$('#cpf').addEventListener('input', e => { const d = so(e.target.value).slice(0, 11); e.target.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4'); });
+$('#cpf').addEventListener('input', e => { const v = e.target.value; if (/[a-záàâãéèêíïóôõöúçñ]/i.test(v)) return; const d = so(v).slice(0, 11); e.target.value = d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})\.(\d{3})(\d)/, '$1.$2.$3').replace(/(\d{3})\.(\d{3})\.(\d{3})(\d)/, '$1.$2.$3-$4'); });
 $('#f').addEventListener('submit', async e => {
-  e.preventDefault(); const cpf = so($('#cpf').value), b = $('#b');
-  if (cpf.length !== 11) { $('#saida').innerHTML = '<div class="aviso">Digite o CPF completo (11 números).</div>'; return; }
-  b.disabled = true; b.textContent = 'Consultando…'; $('#saida').innerHTML = '';
-  try {
-    if (!SRV || !SRV.on) { if (!await servidor()) { $('#saida').innerHTML = desligado(); return; } }
-    const { data: { session } } = await sb.auth.getSession();
-    let r; try { r = await fetch(SRV.url + '/cpf/' + cpf, { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' }); } catch (x) { await servidor(); $('#saida').innerHTML = desligado(); return; }
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) { $('#saida').innerHTML = `<div class="aviso"><b style="color:#fca5a5">Não consegui consultar.</b> ${esc(j.erro || 'erro ' + r.status)}</div>`; return; }
-    if (!j.linhas || !j.linhas.length) { $('#saida').innerHTML = `<div class="aviso"><b style="color:#fde68a">CPF ${fmtCPF(cpf)} não está na base.</b><br><span class="sub">Confira se digitou certo. A base tem os benefícios do INSS da data em que foi gerada; quem se aposentou depois não aparece.</span></div>`; return; }
-    // bancos que a base traz sem nome ("código 908 não encontrado")
-    const NOMES = { '908': 'PARATI - CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A.', '902': 'BANCO CREFISA S.A.' }, cN = j.colunas.find(c => chave(c) === 'contrato_banco_nome'), cC = j.colunas.find(c => chave(c) === 'contrato_banco_codigo');
-    if (cN && cC) j.linhas.forEach(r => { const nm = NOMES[cod3(r[cC])]; if (nm && (!String(r[cN] || '').trim() || /n[aã]o encontrado/i.test(r[cN]))) r[cN] = nm; });
-    RES = Object.assign(j, { cpf }); SEL = -1; ENDE = null; DOCQ = null; desenhar(); buscarEndereco(cpf, session.access_token);
-    sb.rpc('quali_doc_do_cpf', { p_cpf: cpf }).then(({ data }) => { if (data && RES && RES.cpf === cpf) { DOCQ = data; desenhar(); } }).catch(() => {});
-  } finally { b.disabled = false; b.textContent = 'Consultar'; }
+  e.preventDefault(); const val = $('#cpf').value.trim(), b = $('#b');
+  const ehNome = /[a-záàâãéèêíïóôõöúçñ]/i.test(val);
+  if (!ehNome) {
+    const cpf = so(val);
+    if (cpf.length !== 11) { $('#saida').innerHTML = '<div class="aviso">Digite o CPF completo (11 números) ou o nome completo do cliente.</div>'; return; }
+    // busca por CPF (original)
+    b.disabled = true; b.textContent = 'Consultando…'; $('#saida').innerHTML = '';
+    try {
+      if (!SRV || !SRV.on) { if (!await servidor()) { $('#saida').innerHTML = desligado(); return; } }
+      const { data: { session } } = await sb.auth.getSession();
+      let r; try { r = await fetch(SRV.url + '/cpf/' + cpf, { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' }); } catch (x) { await servidor(); $('#saida').innerHTML = desligado(); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { $('#saida').innerHTML = `<div class="aviso"><b style="color:#fca5a5">Não consegui consultar.</b> ${esc(j.erro || 'erro ' + r.status)}</div>`; return; }
+      if (!j.linhas || !j.linhas.length) { $('#saida').innerHTML = `<div class="aviso"><b style="color:#fde68a">CPF ${fmtCPF(cpf)} não está na base.</b><br><span class="sub">Confira se digitou certo. A base tem os benefícios do INSS da data em que foi gerada; quem se aposentou depois não aparece.</span></div>`; return; }
+      const NOMES = { '908': 'PARATI - CRÉDITO, FINANCIAMENTO E INVESTIMENTO S.A.', '902': 'BANCO CREFISA S.A.' }, cN = j.colunas.find(c => chave(c) === 'contrato_banco_nome'), cC = j.colunas.find(c => chave(c) === 'contrato_banco_codigo');
+      if (cN && cC) j.linhas.forEach(r => { const nm = NOMES[cod3(r[cC])]; if (nm && (!String(r[cN] || '').trim() || /n[aã]o encontrado/i.test(r[cN]))) r[cN] = nm; });
+      RES = Object.assign(j, { cpf }); SEL = -1; ENDE = null; DOCQ = null; desenhar(); buscarEndereco(cpf, session.access_token);
+      sb.rpc('quali_doc_do_cpf', { p_cpf: cpf }).then(({ data }) => { if (data && RES && RES.cpf === cpf) { DOCQ = data; desenhar(); } }).catch(() => {});
+    } finally { b.disabled = false; b.textContent = 'Consultar'; }
+  } else {
+    // busca por NOME
+    if (val.length < 5) { $('#saida').innerHTML = '<div class="aviso">Digite o nome completo (mínimo 5 caracteres).</div>'; return; }
+    b.disabled = true; b.textContent = 'Buscando…'; $('#saida').innerHTML = '';
+    try {
+      if (!SRV || !SRV.on) { if (!await servidor()) { $('#saida').innerHTML = desligado(); return; } }
+      const { data: { session } } = await sb.auth.getSession();
+      let r; try { r = await fetch(SRV.url + '/nome/' + encodeURIComponent(val), { headers: { Authorization: 'Bearer ' + session.access_token }, cache: 'no-store' }); } catch (x) { await servidor(); $('#saida').innerHTML = desligado(); return; }
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) { $('#saida').innerHTML = `<div class="aviso"><b style="color:#fca5a5">Erro na busca.</b> ${esc(j.erro || 'erro ' + r.status)}</div>`; return; }
+      desenharNome(val, j);
+    } finally { b.disabled = false; b.textContent = 'Consultar'; }
+  }
+});
+/* ---------- resultados da busca por nome ---------- */
+function desenharNome(nome, dados) {
+  const inss = dados.inss || {}, cred = dados.credilink || {};
+  const linhasINSS = inss.linhas || [], regsCred = cred.registros || [];
+  if (!linhasINSS.length && !regsCred.length) { $('#saida').innerHTML = `<div class="aviso"><b style="color:#fde68a">Nenhum resultado para "${esc(nome)}".</b><br><span class="sub">Confira se o nome está escrito corretamente (nome completo, sem abreviações).</span></div>`; return; }
+  // Agrupar INSS por CPF
+  const porCPF = {};
+  linhasINSS.forEach(l => { const c = so(l.cliente_cpf || ''); if (c) { (porCPF[c] = porCPF[c] || []).push(l); } });
+  const cpfs = Object.keys(porCPF);
+  let h = `<div class="heroi"><h2>Resultados para "${esc(nome)}"</h2><div class="sub">${cpfs.length} pessoa(s) na base INSS · ${regsCred.length} registro(s) na Credilink</div></div>`;
+  // Lista de CPFs encontrados na base INSS
+  if (cpfs.length) {
+    h += '<h3 style="margin:16px 2px 8px;font-size:16px;color:#bfe3ff">📄 Base INSS</h3><div class="grade">';
+    cpfs.forEach(cpf => {
+      const L = porCPF[cpf], l = L[0], nm = l.cliente_nome || nome;
+      const nasc = l.cliente_data_nascimento ? dataBR(l.cliente_data_nascimento) : '', id = nasc ? idade(l.cliente_data_nascimento) : null;
+      const uf = l.uf_beneficio || l.endereco_uf || '', esp = l.especie_codigo || '';
+      const vb = l.valor_beneficio ? num(l.valor_beneficio) : null;
+      h += `<div class="cart" style="cursor:pointer" data-cpf-nome="${cpf}"><h3><i>🧑</i>${esc(nm)}</h3>
+        <div class="campo"><span>CPF</span><b title="Toque para consultar">${fmtCPF(cpf)}</b></div>
+        ${nasc ? `<div class="campo"><span>Nascimento</span><b>${nasc}${id != null ? ' (' + id + ' anos)' : ''}</b></div>` : ''}
+        ${esp ? `<div class="campo"><span>Espécie</span><b>${esc(esp)}</b></div>` : ''}
+        ${vb != null ? `<div class="campo"><span>Benefício</span><b class="din">${brl(vb)}</b></div>` : ''}
+        ${uf ? `<div class="campo"><span>UF</span><b>${esc(UFS[uf.toUpperCase()] || uf)}</b></div>` : ''}
+        <div class="sub" style="margin-top:4px">${L.length} contrato(s). Clique para abrir.</div></div>`;
+    });
+    h += '</div>';
+  }
+  // Registros da Credilink
+  if (regsCred.length) {
+    h += '<h3 style="margin:22px 2px 8px;font-size:16px;color:#bfe3ff">🏠 Credilink</h3><div class="grade">';
+    regsCred.forEach(r => {
+      const cpfC = r.CPF || '', nm = r.NOME || nome;
+      const campos = [
+        ['CPF', cpfC.length === 11 ? fmtCPF(cpfC) : cpfC],
+        ['Nome', nm], ['RG', ''], ['Nascimento', r.DT_NASCIMENTO || ''], ['Sexo', r.SEXO === 'M' ? 'Masculino' : r.SEXO === 'F' ? 'Feminino' : r.SEXO || ''],
+        ['Nome da mãe', r.NOME_MAE || ''], ['E-mail', r.EMAIL || ''],
+        ['Celular 1', r.CELULAR1 || ''], ['Celular 2', r.CELULAR2 || ''], ['Tel. fixo 1', r.TEL_FIXO1 || ''],
+        ['Endereço', [r.TIPO_ENDERECO, r.LOGRADOURO, r.NUMERO].filter(Boolean).join(' ')],
+        ['Complemento', r.COMPLEMENTO || ''], ['Bairro', r.BAIRRO || ''],
+        ['Cidade', r.CIDADE || ''], ['Estado', (r.ESTADO || '') + (r.UF ? ' (' + r.UF + ')' : '')], ['CEP', r.CEP || ''],
+        ['Status RF', r.STATUS_RECEITA_FEDERAL || ''], ['Óbito', r.FLAG_OBITO || ''],
+        ['Renda presumida', r.RENDA_PRESUMIDA || ''], ['Faixa renda', r.FAIXA_RENDA || ''],
+        ['Veículos', r.QT_VEICULOS || '']
+      ];
+      if (r.MARCA_VEICULO1) campos.push(['Veículo 1', [r.MARCA_VEICULO1, r.MODELO_VEICULO1, r.ANO_VEICULO1].filter(Boolean).join(' ')]);
+      h += `<div class="cart" ${cpfC.length === 11 ? `style="cursor:pointer" data-cpf-nome="${cpfC}"` : ''}><h3><i>🏠</i>${esc(nm)}${cpfC.length === 11 ? ' <span class="sub">clique p/ consultar na base INSS</span>' : ''}</h3>`;
+      campos.forEach(([rot, val]) => { if (val) h += `<div class="campo"><span>${rot}</span><b title="Toque para copiar">${esc(val)}</b></div>`; });
+      h += '</div>';
+    });
+    h += '</div>';
+  }
+  $('#saida').innerHTML = h;
+}
+// Clique nos cards de resultado por nome → abre a consulta por CPF
+$('#saida').addEventListener('click', ev => {
+  const card = ev.target.closest('[data-cpf-nome]');
+  if (card) { const cpf = card.dataset.cpfNome; OPON = true; $('#cpf').value = fmtCPF(cpf); $('#f').requestSubmit(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 });
 (async () => {
   try {
