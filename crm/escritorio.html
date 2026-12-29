@@ -144,6 +144,10 @@ td input{width:100%;background:rgba(9,24,56,.85);border:1px solid var(--borda);b
 #terraco .piso i:nth-child(even){animation-delay:.8s}
 @keyframes trPisca{0%,60%{opacity:1}80%{opacity:.25}}
 #tr-voltar{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:linear-gradient(180deg,#1e90ff,#1565c0);color:#fff;border:1px solid #7dd3fc;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700;cursor:pointer;z-index:2}
+/* modo super leve (PC sem placa de vídeo): nada pisca, borra nem brilha em laço */
+body.eco *,body.eco *::before,body.eco *::after{animation:none!important;backdrop-filter:none!important;transition:none!important}
+body.eco .neon,body.eco #quest .q::before,body.eco #quest .q::after{filter:none!important}
+body.eco #terraco .flash,body.eco #dica-zoom{display:none}
 </style>
 </head>
 <body>
@@ -152,12 +156,13 @@ td input{width:100%;background:rgba(9,24,56,.85);border:1px solid var(--borda);b
   <h1>ESCRITÓRIO XYZ</h1>
   <div class="esp"></div>
   <span id="relogio"></span>
+  <button class="btn sec" id="btn-eco" title="Modo super leve: para PC sem placa de vídeo"></button>
   <button class="btn sec" id="btn-horarios" hidden>⏰ Horários</button>
   <button class="btn sec" id="btn-feriados" hidden>📅 Feriados</button>
 </header>
-<div id="palco"><canvas id="ceu" style="position:absolute;inset:0;width:100%;height:100%;opacity:.9;pointer-events:none"></canvas><canvas id="cv"></canvas><canvas id="hud"></canvas></div>
+<div id="palco"><canvas id="ceu" style="position:absolute;inset:0;width:100%;height:100%;opacity:.9;pointer-events:none"></canvas><canvas id="base" hidden style="position:absolute;inset:0;pointer-events:none"></canvas><canvas id="cv"></canvas><canvas id="hud"></canvas></div>
 <div id="lado"><h3>Equipe agora</h3><div id="lista"></div></div>
-<div id="dica">Clique em alguém para interagir 👋 · role para dar zoom <span style="opacity:.5;margin-left:8px">móveis: MariaIsMe (CC BY 4.0) · Kenney.nl (CC0)</span></div>
+<div id="dica">Clique em alguém para interagir 👋<span id="dica-zoom"> · role para dar zoom</span> <span style="opacity:.5;margin-left:8px">móveis: MariaIsMe (CC BY 4.0) · Kenney.nl (CC0)</span></div>
 <div id="pc" hidden><div class="mon">
   <div class="barra"><span class="os"><i></i>XYZ·OS</span>
     <button class="app" data-pc="inicio">🏠 Início</button><button class="app" data-pc="novo">➕ Lançar cliente</button><button class="app" data-pc="hiscon">🔎 Verificar seguro / HISCON</button><button class="app" data-pc="clientes">📋 Meus clientes</button>
@@ -205,10 +210,23 @@ let eu = null, equipe = [], online = new Set();
 const U = 10;                       // 1 "tile" lógico = 10 unidades Kenney ≈ 2 m
 const GX = 7, GY = 6, ALT_PAREDE = 12.9;
 const palco = $('#palco'), gl = $('#cv'), cv = $('#hud'), mctx = cv.getContext('2d');
-const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: true, alpha: true });
+/* MODO SUPER LEVE (eco): PC sem placa de vídeo desenha tudo no processador. Nele a sala é desenhada UMA vez e vira imagem;
+   depois só os bonecos são redesenhados, e só quando alguém se mexe. Liga sozinho (sem placa de vídeo ou tela travando) ou no botão ⚡. */
+const ecoPref = (() => { const q = (location.search.match(/[?&]eco=([01])/) || [])[1]; try { if (q) localStorage.setItem('xyz-eco', q); return q || localStorage.getItem('xyz-eco'); } catch (e) { return q || null; } })();
+function semPlaca() {
+  try { if (localStorage.getItem('xyz-eco-auto') === '1') return true; } catch (e) {}
+  try { const c = document.createElement('canvas').getContext('webgl'); if (!c) return true;
+    const x = c.getExtension('WEBGL_debug_renderer_info'), nome = String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); c.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|softpipe|software|basic render|warp/i.test(nome); } catch (e) { return false; }
+}
+let ECO = ecoPref === '1' || (ecoPref !== '0' && semPlaca());
+document.body.classList.toggle('eco', ECO);
+{ const b = $('#btn-eco'), rot = () => { b.textContent = ECO ? '⚡ Modo leve: ligado' : '⚡ Modo leve'; }; rot(); addEventListener('eco', rot);
+  b.onclick = () => { try { localStorage.setItem('xyz-eco', ECO ? '0' : '1'); } catch (e) {} location.replace(location.pathname); }; }
+const renderer = new THREE.WebGLRenderer({ canvas: gl, antialias: !ECO, alpha: true });
 // PC fraco (até 4 núcleos ou até 4 GB): resolução menor, sombra simples e menos quadros por segundo
 const LEVE = (navigator.hardwareConcurrency || 4) <= 4 || (navigator.deviceMemory || 8) <= 4;
-renderer.setPixelRatio(Math.min(devicePixelRatio, LEVE ? 1 : 1.5));
+renderer.setPixelRatio(ECO ? 1 : Math.min(devicePixelRatio, LEVE ? 1 : 1.5));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = LEVE ? THREE.BasicShadowMap : THREE.PCFSoftShadowMap;
 let ultMexeu = performance.now(), ultQuadroEsc = 0;
 ['pointermove', 'keydown', 'wheel', 'pointerdown'].forEach(ev => addEventListener(ev, () => { ultMexeu = performance.now(); }, { passive: true }));
@@ -221,14 +239,14 @@ camera.position.set(centro.x + 100, 92, centro.z + 100); camera.lookAt(centro.x,
 let S = 1, LARG = 1, ALT = 1, ZOOM = 1;
 function focoCamera(dx) { camera.position.set(centro.x + dx + 100, 92, centro.z + 100); camera.lookAt(centro.x + dx, 8, centro.z); }
 function ajustar() {
-  LARG = innerWidth; ALT = innerHeight - 56;
+  LARG = innerWidth; ALT = innerHeight - 56; if (ECO) { LARG -= LARG % 2; ALT -= ALT % 2; }
   renderer.setSize(LARG, ALT); cv.width = LARG; cv.height = ALT;
   const meia = 40, asp = LARG / ALT;
   camera.left = -meia * asp / ZOOM; camera.right = meia * asp / ZOOM; camera.top = meia / ZOOM; camera.bottom = -meia / ZOOM;
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', ajustar); ajustar();
-gl.addEventListener('wheel', e => { e.preventDefault(); ZOOM = Math.min(2.2, Math.max(.7, ZOOM * (e.deltaY < 0 ? 1.08 : .93))); ajustar(); }, { passive: false });
+gl.addEventListener('wheel', e => { e.preventDefault(); if (ECO) return; ZOOM = Math.min(2.2, Math.max(.7, ZOOM * (e.deltaY < 0 ? 1.08 : .93))); ajustar(); }, { passive: false });
 
 // luzes
 scene.add(new THREE.HemisphereLight(0xe6f0ff, 0x0b0f18, .8));
@@ -430,7 +448,7 @@ function montarAquario(x0, z0, larg, prof) {
     animados.push(t => { const f = (t / 2600 + off) % 1; b.position.set(X + L - 1.4 + Math.sin(f * 9 + k) * .25, 4.4 + f * 5.3, Z + P / 2 + Math.cos(f * 7 + k) * .2); }); }
 }
 function alimentarPeixes() {
-  if (!AQ) return; racao = { ate: T + 6500, x: AQ.X + 2 + Math.random() * (AQ.L - 4) };
+  if (!AQ || ECO) return; racao = { ate: T + 6500, x: AQ.X + 2 + Math.random() * (AQ.L - 4) };
   for (let k = 0; k < 16; k++) { const p = new THREE.Mesh(new THREE.SphereGeometry(.09, 6, 6), new THREE.MeshBasicMaterial({ color: '#b45309' })); scene.add(p);
     const x = racao.x + (Math.random() - .5) * 2.4, z = AQ.Z + .8 + Math.random() * (AQ.P - 1.6), t0 = T + k * 90, some = 2800 + Math.random() * 2600;
     const f = () => { const d = T - t0; if (d < 0) return; if (d > some) { scene.remove(p); const i = animados.indexOf(f); if (i >= 0) animados.splice(i, 1); return; } p.position.set(x + Math.sin(d / 300 + k) * .1, 9.6 - Math.min(1, d / 5000) * 4.6, z); };
@@ -665,6 +683,7 @@ function colarFoto(cabeca, url) {
     m.position.set(0, 1.55, 1.36); m.name = 'foto'; cabeca.add(m);
     const aro = new THREE.Mesh(new THREE.RingGeometry(1.42, 1.56, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }));
     aro.position.set(0, 1.55, 1.355); cabeca.add(aro);
+    m.layers.mask = aro.layers.mask = cabeca.layers.mask; ecoSuja = true;
   };
   if (_fotoTex.has(url)) { const t = _fotoTex.get(url); if (t) aplicar(t); return; }
   const img = new Image(); img.crossOrigin = 'anonymous';
@@ -746,6 +765,7 @@ function objetoDe(a) {
   if (a.vx) return a.vx;
   const vx = criarVoxel(a.vis);
   const sombra = new THREE.Mesh(sombraGeo, sombraMat); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .06; vx.raiz.add(sombra);
+  if (ECO) vx.raiz.traverse(o => o.layers.set(1));
   scene.add(vx.raiz); a.vx = vx; a.dir = 0; return vx;
 }
 function desenharBonecos() {
@@ -764,7 +784,7 @@ function desenharBonecos() {
     vx.be.rotation.x = sent ? -.9 : -passo * .8; vx.bd.rotation.x = sent ? -.9 : passo * .8; vx.be.rotation.z = vx.bd.rotation.z = 0;
     if (acena) { vx.bd.rotation.x = 0; vx.bd.rotation.z = Math.PI * .85 + Math.sin(T / 90) * .25; }
     if (danca) { const s = Math.sin(T / 140); vx.be.rotation.z = -Math.PI * (.55 + s * .3); vx.bd.rotation.z = Math.PI * (.55 - s * .3); vx.corpo.rotation.y = Math.sin(T / 280) * .4; } else vx.corpo.rotation.y = 0;
-    vx.cabeca.rotation.y = sent ? Math.sin(T / 2400 + a.x) * .25 : 0; // olha pros lados de vez em quando
+    vx.cabeca.rotation.y = sent && !ECO ? Math.sin(T / 2400 + a.x) * .25 : 0; // olha pros lados de vez em quando
     const op = Math.max(0, Math.min(1, a.alpha)); vx.mats.forEach(m => { m.opacity = op; m.depthWrite = op > .98; });
   });
   // remove quem saiu
@@ -1013,8 +1033,8 @@ function textos() {
     mctx.fillStyle = a.id === eu.id ? 'rgba(30,144,255,.92)' : 'rgba(3,10,26,.8)';
     mctx.beginPath(); mctx.roundRect(X - w / 2, Y - h, w, h, 7); mctx.fill();
     mctx.fillStyle = '#fff'; mctx.fillText(nome, X, Y - h / 2);
-    if (a.cafe && !a.andando) { mctx.font = `${Math.round(20 * esc2)}px serif`; mctx.fillText('☕', X + w / 2 + 12 * esc2, Y - h / 2 + Math.sin(T / 500) * 1.5); }
-    if (a.id === liderId) { mctx.font = `${Math.round(22 * esc2)}px serif`; mctx.fillText('👑', X, Y - h - 13 * esc2 + Math.sin(T / 400) * 1.5); }
+    if (a.cafe && !a.andando) { mctx.font = `${Math.round(20 * esc2)}px serif`; mctx.fillText('☕', X + w / 2 + 12 * esc2, Y - h / 2 + (ECO ? 0 : Math.sin(T / 500) * 1.5)); }
+    if (a.id === liderId) { mctx.font = `${Math.round(22 * esc2)}px serif`; mctx.fillText('👑', X, Y - h - 13 * esc2 + (ECO ? 0 : Math.sin(T / 400) * 1.5)); }
     if (a.balao && a.balao.ate > T) {
       mctx.font = `600 ${Math.round(13 * esc2)}px Inter, sans-serif`;
       const txt = a.balao.txt.length > 34 ? a.balao.txt.slice(0, 33) + '…' : a.balao.txt;
@@ -1033,11 +1053,85 @@ function textos() {
   }
   mctx.globalAlpha = 1;
 }
+/* ---------- modo super leve ---------- */
+let ecoSuja = true, ecoAss = '', ecoHud = '', ecoCena = '', ecoCenaAnt = '', ecoVista = 0, ecoPintando = 0, ecoProf = null, ecoQuad = null, ecoPreto = null, ecoCam = null;
+function ativarEco() {   // liga no meio do uso, sem recarregar
+  if (ECO) return; ECO = true; document.body.classList.add('eco'); dispatchEvent(new Event('eco'));
+  renderer.setPixelRatio(1); ZOOM = 1; ajustar(); prepararEco(); atores.forEach(a => a.vx && a.vx.raiz.traverse(o => o.layers.set(1)));
+}
+function prepararEco() {
+  renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = THREE.BasicShadowMap;
+  scene.traverse(o => { if (o.isHemisphereLight || o.isDirectionalLight) o.layers.enable(1); });
+  ecoPreto = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  ecoQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: { d: { value: null }, tam: { value: new THREE.Vector2(1, 1) } }, vertexShader: 'void main(){gl_Position=vec4(position.xy,0.,1.);}',
+    fragmentShader: 'uniform highp sampler2D d;uniform vec2 tam;void main(){gl_FragDepth=texture2D(d,gl_FragCoord.xy/tam).r;gl_FragColor=vec4(0.);}', colorWrite: false, depthFunc: THREE.AlwaysDepth }));
+  ecoQuad.frustumCulled = false; ecoQuad.renderOrder = -9999; ecoQuad.layers.set(1); ecoQuad.visible = false; scene.add(ecoQuad);
+  document.getElementById('base').hidden = false;
+}
+// "retrato" do que está na sala: se mudar (dinheiro, ranking, missão, tamanho da tela…), a imagem de fundo é refeita
+function assCena() {
+  let h = 0, n = 0; for (const o of scene.children) { if (o.userData.voxel || o === ecoQuad || o.layers.mask === 2) continue; n++; h = (h * 31 + Math.round(o.position.x * 20) + Math.round(o.position.z * 20) * 7) | 0; }
+  return [n, h, camera.position.x, LARG, ALT, ehDia(), JSON.stringify([vendasMes, premiosMes, nivelMesa, missoes.map(m => [m.atendente_id, m.cumpriu]), alvosDz, equipe.length])].join('|');
+}
+async function pintarSala(ass) {   // em 4 partes, com folga entre elas para não travar a tela; no dobro do tamanho para ficar lisa sem antisserrilhado
+  const vez = ++ecoPintando, b = document.getElementById('base'), ceu = document.getElementById('ceu'), g = b.getContext('2d'), w = LARG, h = ALT;
+  ecoCena = ass;
+  if (b.width !== w || b.height !== h) { b.width = w; b.height = h; b.style.width = w + 'px'; b.style.height = h + 'px'; }
+  g.imageSmoothingQuality = 'high'; renderer.shadowMap.needsUpdate = true;
+  for (let k = 0; k < 4; k++) {
+    if (vez !== ecoPintando) return;
+    const x = k % 2 * w / 2, y = (k >> 1) * h / 2;
+    camera.layers.set(0); camera.setViewOffset(w * 2, h * 2, x * 2, y * 2, w, h); renderer.setScissorTest(false); renderer.render(scene, camera);
+    g.fillStyle = '#02060f'; g.fillRect(x, y, w / 2, h / 2); g.globalAlpha = .9; g.drawImage(ceu, x / w * ceu.width, y / h * ceu.height, ceu.width / 2, ceu.height / 2, x, y, w / 2, h / 2); g.globalAlpha = 1;
+    g.drawImage(gl, 0, 0, gl.width, gl.height, x, y, w / 2, h / 2);
+    camera.clearViewOffset(); ecoBonecos();
+    await new Promise(ok => setTimeout(ok, 40));
+  }
+  if (vez !== ecoPintando) return;
+  ceu.style.display = 'none';
+  // profundidade da sala: é o que faz a mesa cobrir as pernas de quem está sentado atrás dela
+  if (!ecoProf || ecoProf.width !== w || ecoProf.height !== h) { if (ecoProf) { ecoProf.depthTexture.dispose(); ecoProf.dispose(); } ecoProf = new THREE.WebGLRenderTarget(w, h, { depthTexture: new THREE.DepthTexture(w, h) }); }
+  const some = []; scene.traverse(o => { if (o.visible && (o.isSprite || (o.isMesh && [].concat(o.material).some(m => m.transparent)))) { o.visible = false; some.push(o); } });
+  camera.layers.set(0); scene.overrideMaterial = ecoPreto; renderer.setRenderTarget(ecoProf); renderer.render(scene, camera); renderer.setRenderTarget(null); scene.overrideMaterial = null; some.forEach(o => { o.visible = true; });
+  ecoQuad.material.uniforms.d.value = ecoProf.depthTexture; ecoQuad.material.uniforms.tam.value.set(w, h); ecoQuad.visible = true; ecoBonecos();
+}
+function ecoBonecos() {   // só os bonecos, e só no pedaço da tela onde eles estão
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  atores.forEach(a => { const [x, y] = telaDe(a.x * U, 5, a.y * U); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+  camera.layers.set(1); renderer.setScissorTest(false); renderer.clear();
+  if (x1 >= x0) { const m = ALT / 80 * 11, L0 = Math.max(0, x0 - m), T0 = Math.max(0, y0 - m * 1.3), W0 = Math.min(LARG, x1 + m) - L0, H0 = Math.min(ALT, y1 + m) - T0;
+    if (W0 > 0 && H0 > 0) { renderer.setScissor(L0, ALT - T0 - H0, W0, H0); renderer.setScissorTest(true); renderer.render(scene, camera); renderer.setScissorTest(false); } }
+  camera.layers.set(0);
+}
+function quadroEco() {
+  const agora = performance.now(); let mexe = false;
+  if (!document.hidden && $('#pc').hidden) {
+    const dt = Math.min(.12, (agora - t0) / 1000); t0 = agora; T = agora;
+    if (!ecoQuad) prepararEco();
+    mover(dt); const temp = animados.filter(f => f.sempre); temp.forEach(f => f(T)); desenharBonecos();
+    if (agora - ecoVista > 1200 || camera.position.x !== ecoCam) { const c = assCena(), ja = camera.position.x !== ecoCam || !ecoCena; ecoCam = camera.position.x; ecoVista = agora; if (c !== ecoCena && (ja || c === ecoCenaAnt)) { pintarSala(c); } ecoCenaAnt = c; }
+    let s = ecoQuad.visible + '|' + LARG + 'x' + ALT, b = '';
+    atores.forEach(a => { const v = a.vx; s += [a.id, a.x.toFixed(2), a.y.toFixed(2), a.dir.toFixed(1), a.alpha.toFixed(1), v.corpo.position.y.toFixed(1), v.pe.coxa.rotation.x.toFixed(1), v.bd.rotation.z.toFixed(1)].join(); b += (a.balao && a.balao.ate > T ? a.balao.txt : '') + a.est + !!a.cafe; });
+    mexe = s !== ecoAss || temp.length > 0 || efeitos.length > 0;
+    if (s !== ecoAss || ecoSuja || temp.length) { ecoBonecos(); ecoSuja = false; }
+    const hd = s + b + liderId + camera.position.x; if (hd !== ecoHud || efeitos.length) { textos(); ecoHud = efeitos.length ? '' : hd; }
+    ecoAss = s;
+  }
+  setTimeout(quadroEco, mexe ? 90 : 220);
+}
+// quem não tem o modo ligado mas está travando: mede e liga sozinho
+let medeN = 0, medeT = 0, medeIni = 0;
+function medirTravada(agora, passo) {
+  if (ecoPref === '0' || medeN < 0) return; medeIni = medeIni || agora; if (agora - medeIni < 6000 || passo === 100) return;
+  medeT += Math.min(1000, agora - ultQuadroEsc); if (++medeN < 25) return;
+  const m = medeT / medeN; medeN = -1; if (m > 120) { try { localStorage.setItem('xyz-eco-auto', '1'); } catch (e) {} ativarEco(); }
+}
 function quadro(agora) {
+  if (ECO) return quadroEco();
   // 30 quadros/s (20 em PC fraco) e 10/s quando ninguém mexe há 30 s; aba escondida não desenha
   const passoQ = agora - ultMexeu > 30000 ? 100 : LEVE ? 50 : 33;
   if (document.hidden || agora - ultQuadroEsc < passoQ - 2) { requestAnimationFrame(quadro); return; }
-  ultQuadroEsc = agora;
+  medirTravada(agora, passoQ); ultQuadroEsc = agora;
   const dt = Math.min(.12, (agora - t0) / 1000); t0 = agora; T = agora;
   mover(dt);
   animados.forEach(f => f(T));
@@ -1412,9 +1506,9 @@ function comemorarDesafio() {
     const i = mesaDe[r.atendente_id];
     if (i != null) { const [x, z] = DESKS[i], t0 = T;
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: texturaTexto('⚡ +' + brlM(desafio.premio).replace(/,00$/, ''), 220, 64, '900 38px Inter, sans-serif', '#fde68a', '#dc2626'), transparent: true, depthTest: false }));
-      sp.scale.set(8, 2.4, 1); sp.position.set(x * U, 6, z * U); scene.add(sp);
+      sp.scale.set(8, 2.4, 1); sp.position.set(x * U, 6, z * U); if (ECO) sp.layers.set(1); scene.add(sp);
       const f = t => { const k = (t - t0) / 9000; sp.position.y = 6 + k * 7; sp.material.opacity = Math.max(0, 1 - Math.max(0, k - .6) / .4); if (k >= 1) { scene.remove(sp); const q = animados.indexOf(f); if (q >= 0) animados.splice(q, 1); } };
-      animados.push(f); }
+      f.sempre = true; animados.push(f); }
     const a = atores.get(r.atendente_id); if (a) for (let n = 0; n < 14; n++) efeitos.push({ x: a.x, y: a.y, dx: (Math.random() - .5) * 60, v: 30 + Math.random() * 30, emoji: ['🎉', '⚡', '💰', '✨'][n % 4], ate: T + 1800 + Math.random() * 1500 });
     if (r.atendente_id === eu.id) abrirDesafio();
     else avisoCanto(`⚡ <b>${esc(r.atendente)}</b> cumpriu o desafio <b>${esc(desafio.titulo)}</b>!`);
@@ -1452,7 +1546,7 @@ function marcadoresDesafio() {
     const f = t => { const k = .85 + Math.abs(Math.sin(t / 220)) * .35; sp.scale.set(1.6 * k, 1.6 * k, 1); }; animados.push(f); animDz.push(f);
   });
 }
-setInterval(() => { emDesafio().forEach(id => { const a = atores.get(id); if (a && a.alpha > .5) efeitos.push({ x: a.x, y: a.y, dx: (Math.random() - .5) * 18, v: 22 + Math.random() * 14, emoji: '💨', ate: T + 1400 + Math.random() * 500 }); }); }, 450);
+setInterval(() => { if (ECO) return; emDesafio().forEach(id => { const a = atores.get(id); if (a && a.alpha > .5) efeitos.push({ x: a.x, y: a.y, dx: (Math.random() - .5) * 18, v: 22 + Math.random() * 14, emoji: '💨', ate: T + 1400 + Math.random() * 500 }); }); }, 450);
 setInterval(() => carregarDesafio(false), 20000);
 
 /* ---------- início ---------- */
