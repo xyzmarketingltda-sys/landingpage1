@@ -145,13 +145,36 @@ footer{text-align:center;padding:20px 0;color:var(--txt2);font-size:.8rem;border
   <!-- ABA: ENRIQUECIMENTO -->
   <div class="card hidden" id="tab-enriquece">
     <h2>Enriquecer CPF</h2>
-    <p style="font-size:.85rem;color:var(--txt2);margin-bottom:16px">Digite um CPF para buscar telefone celular e endereço. Consome 1 crédito por consulta.</p>
-    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
-      <div class="field" style="flex:1;min-width:200px"><label>CPF</label><input id="inCpfEnrich" placeholder="000.000.000-00" maxlength="14"></div>
+    <p style="font-size:.85rem;color:var(--txt2);margin-bottom:16px">Consulte um CPF ou envie uma planilha com vários. Consome 1 crédito por CPF.</p>
+
+    <!-- CPF avulso -->
+    <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin-bottom:20px">
+      <div class="field" style="flex:1;min-width:200px"><label>CPF avulso</label><input id="inCpfEnrich" placeholder="000.000.000-00" maxlength="14"></div>
       <button class="btn sm" onclick="enriquecer()" style="margin-bottom:16px">Consultar</button>
     </div>
     <div class="erro hidden" id="erroEnrich"></div>
     <div class="enrich-result hidden" id="resultEnrich"></div>
+
+    <!-- Lote CSV -->
+    <div style="border-top:1px solid var(--border);padding-top:20px;margin-top:12px">
+      <h3 style="font-family:var(--head);font-size:1rem;margin-bottom:8px">📄 Enriquecimento em lote (CSV)</h3>
+      <p style="font-size:.85rem;color:var(--txt2);margin-bottom:12px">Envie um arquivo .csv ou .txt com uma coluna de CPFs (um por linha). O sistema enriquece todos e retorna um CSV com celular e endereço.</p>
+      <div style="display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap">
+        <div class="field" style="flex:1;min-width:200px">
+          <label>Arquivo CSV com CPFs</label>
+          <input type="file" id="inArquivoLote" accept=".csv,.txt,.xlsx" style="padding:8px">
+        </div>
+        <button class="btn sm" onclick="enriquecerLote()" style="margin-bottom:16px" id="btnLote">Enriquecer lote</button>
+      </div>
+      <div class="info" id="infoLote"></div>
+      <div style="margin-top:12px">
+        <div id="progressoLote" class="hidden" style="background:#151924;border-radius:8px;overflow:hidden;height:24px;position:relative">
+          <div id="barraLote" style="background:var(--blue);height:100%;width:0%;transition:width .3s;border-radius:8px"></div>
+          <span id="textoProgresso" style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-size:.75rem;color:#fff;white-space:nowrap"></span>
+        </div>
+      </div>
+      <button class="btn sm outline hidden" id="btnBaixarLote" onclick="baixarLoteCSV()" style="margin-top:12px">⬇ Baixar resultado enriquecido</button>
+    </div>
   </div>
 
   <!-- ABA: HISTÓRICO -->
@@ -360,6 +383,80 @@ async function enriquecer() {
     erro.textContent = "❌ Erro de conexão com o servidor.";
     erro.classList.remove("hidden");
   }
+}
+
+// — Enriquecimento em lote
+let resultadoLote = null;
+
+async function enriquecerLote() {
+  if (!YVX_URL) { alert("O servidor YVX está offline."); return; }
+  const input = document.getElementById("inArquivoLote");
+  if (!input.files.length) { alert("Selecione um arquivo CSV com CPFs."); return; }
+
+  const info = document.getElementById("infoLote");
+  const btn = document.getElementById("btnLote");
+  const progresso = document.getElementById("progressoLote");
+  const barra = document.getElementById("barraLote");
+  const txtProg = document.getElementById("textoProgresso");
+  document.getElementById("btnBaixarLote").classList.add("hidden");
+  resultadoLote = null;
+
+  // Ler arquivo
+  const texto = await input.files[0].text();
+  const linhas = texto.split(/[\r\n]+/).map(l => l.replace(/[^0-9]/g,"")).filter(l => l.length === 11);
+  const cpfs = [...new Set(linhas)]; // sem duplicatas
+
+  if (cpfs.length === 0) { alert("Nenhum CPF válido (11 dígitos) encontrado no arquivo."); return; }
+  if (cpfs.length > SESSAO.creditos) { alert("Créditos insuficientes. Você tem " + SESSAO.creditos + " e o arquivo tem " + cpfs.length + " CPFs."); return; }
+
+  info.textContent = cpfs.length + " CPF(s) encontrado(s). Enriquecendo...";
+  btn.disabled = true;
+  progresso.classList.remove("hidden");
+  barra.style.width = "0%";
+
+  // Processar em lote via servidor
+  try {
+    const r = await fetch(YVX_URL + "/plataforma/enriquece-lote", {
+      method: "POST",
+      headers: {"Content-Type":"application/json","Authorization":"Bearer " + SESSAO.id},
+      body: JSON.stringify({cpfs: cpfs})
+    });
+    const d = await r.json();
+    if (d.erro) { info.textContent = "❌ " + d.erro; btn.disabled = false; progresso.classList.add("hidden"); return; }
+
+    resultadoLote = d.resultados;
+    barra.style.width = "100%";
+    txtProg.textContent = "100%";
+    SESSAO.creditos = d.saldo;
+    document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
+    info.textContent = "✅ " + d.enriquecidos + " de " + cpfs.length + " CPFs enriquecidos. " + d.creditos_consumidos + " crédito(s). Saldo: " + d.saldo;
+    document.getElementById("btnBaixarLote").classList.remove("hidden");
+  } catch(e) {
+    info.textContent = "❌ Erro de conexão com o servidor.";
+  }
+  btn.disabled = false;
+}
+
+function baixarLoteCSV() {
+  if (!resultadoLote || !resultadoLote.length) return;
+  const cols = ["CPF","CELULAR","LOGRADOURO","NUMERO","COMPLEMENTO","BAIRRO","CIDADE","UF","CEP","SEXO","NOME_MAE"];
+  let csv = cols.join(";") + "\n";
+  resultadoLote.forEach(r => {
+    const e = (r.enderecos && r.enderecos.length) ? r.enderecos[0] : {};
+    const linha = [
+      r.cpf || "",
+      r.celular || "",
+      e.LOGRADOURO || "", e.NUMERO || "", e.COMPLEMENTO || "",
+      e.BAIRRO || "", e.CIDADE || "", e.UF || "", e.CEP || "",
+      e.SEXO || "", e.NOME_MAE || ""
+    ];
+    csv += linha.map(v => '"' + (v||"").replace(/"/g,'""') + '"').join(";") + "\n";
+  });
+  const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "enriquecido_yvx_" + new Date().toISOString().slice(0,10) + ".csv";
+  a.click();
 }
 
 // — Histórico (futuro: buscar do Supabase)
