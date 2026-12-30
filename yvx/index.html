@@ -372,16 +372,24 @@ async function enriquecer() {
     });
     const d = await r.json();
     if (d.erro) { erro.textContent = "❌ " + d.erro; erro.classList.remove("hidden"); return; }
-    // Montar resultado
+    // Montar resultado com todos os dados da Credilink
+    const regs = d.registros || d.enderecos || [];
     let html = "<dl>";
-    if (d.celular) html += "<dt>Celular</dt><dd>" + d.celular + "</dd>";
-    if (d.enderecos && d.enderecos.length) {
-      const e = d.enderecos[0];
-      html += "<dt>Endereço</dt><dd>" + [e.LOGRADOURO, e.NUMERO, e.COMPLEMENTO, e.BAIRRO, e.CIDADE, e.UF, e.CEP].filter(Boolean).join(", ") + "</dd>";
-      if (e.SEXO) html += "<dt>Sexo</dt><dd>" + e.SEXO + "</dd>";
-      if (e.NOME_MAE) html += "<dt>Nome da mãe</dt><dd>" + e.NOME_MAE + "</dd>";
+    if (!d.celular && !regs.length) { html += "<dt>Resultado</dt><dd>Nenhum dado encontrado para este CPF.</dd>"; }
+    else {
+      const rot = {"NOME":"Nome","DT_NASCIMENTO":"Nascimento","SEXO":"Sexo","NOME_MAE":"Nome da mãe","EMAIL":"E-mail",
+        "CELULAR1":"Celular 1","CELULAR2":"Celular 2","CELULAR3":"Celular 3","CELULAR4":"Celular 4","CELULAR5":"Celular 5",
+        "TEL_FIXO1":"Fixo 1","TEL_FIXO2":"Fixo 2","TEL_FIXO3":"Fixo 3","TEL_FIXO4":"Fixo 4","TEL_FIXO5":"Fixo 5",
+        "TIPO_ENDERECO":"Tipo end.","LOGRADOURO":"Logradouro","NUMERO":"Número","COMPLEMENTO":"Complemento",
+        "BAIRRO":"Bairro","CIDADE":"Cidade","ESTADO":"Estado","UF":"UF","CEP":"CEP",
+        "STATUS_RECEITA_FEDERAL":"Status RF","FLAG_OBITO":"Óbito","DT_OBITO":"Data óbito",
+        "RENDA_PRESUMIDA":"Renda presumida","FAIXA_RENDA":"Faixa de renda","CBO":"CBO","PCT_CARGO_SOCIETARIO":"Cargo societário",
+        "QT_VEICULOS":"Veículos","MARCA_VEICULO1":"Veículo 1","MODELO_VEICULO1":"Modelo 1","ANO_VEICULO1":"Ano 1",
+        "MARCA_VEICULO2":"Veículo 2","MODELO_VEICULO2":"Modelo 2","ANO_VEICULO2":"Ano 2",
+        "SAFRA":"Safra","DT_REF":"Referência","REF":"Ref"};
+      const e = regs[0] || {};
+      for (const [k,v] of Object.entries(e)) { if (v && v.trim && v.trim()) html += "<dt>" + (rot[k]||k) + "</dt><dd>" + v + "</dd>"; }
     }
-    if (!d.celular && (!d.enderecos || !d.enderecos.length)) html += "<dt>Resultado</dt><dd>Nenhum dado encontrado para este CPF.</dd>";
     html += "</dl>";
     html += "<p style='margin-top:12px;font-size:.8rem;color:var(--txt2)'>Saldo restante: " + d.saldo + " créditos</p>";
     result.innerHTML = html;
@@ -450,17 +458,11 @@ async function enriquecerLote() {
 
 function baixarLoteCSV() {
   if (!resultadoLote || !resultadoLote.length) return;
-  const cols = ["CPF","CELULAR","LOGRADOURO","NUMERO","COMPLEMENTO","BAIRRO","CIDADE","UF","CEP","SEXO","NOME_MAE"];
+  const cols = ["CPF","NOME","DT_NASCIMENTO","SEXO","NOME_MAE","EMAIL","CELULAR1","CELULAR2","CELULAR3","TEL_FIXO1","TEL_FIXO2","LOGRADOURO","NUMERO","COMPLEMENTO","BAIRRO","CIDADE","UF","CEP","STATUS_RECEITA_FEDERAL","FLAG_OBITO","RENDA_PRESUMIDA","FAIXA_RENDA","QT_VEICULOS"];
   let csv = cols.join(";") + "\n";
   resultadoLote.forEach(r => {
-    const e = (r.enderecos && r.enderecos.length) ? r.enderecos[0] : {};
-    const linha = [
-      r.cpf || "",
-      r.celular || "",
-      e.LOGRADOURO || "", e.NUMERO || "", e.COMPLEMENTO || "",
-      e.BAIRRO || "", e.CIDADE || "", e.UF || "", e.CEP || "",
-      e.SEXO || "", e.NOME_MAE || ""
-    ];
+    const e = (r.registros && r.registros.length) ? r.registros[0] : (r.enderecos && r.enderecos.length) ? r.enderecos[0] : {};
+    const linha = [r.cpf || ""].concat(cols.slice(1).map(c => e[c] || ""));
     csv += linha.map(v => '"' + (v||"").replace(/"/g,'""') + '"').join(";") + "\n";
   });
   const blob = new Blob(["\uFEFF" + csv], {type:"text/csv;charset=utf-8"});
