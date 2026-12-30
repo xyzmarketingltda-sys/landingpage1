@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MU Evil">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0a0a0f">
+<title>MU Evil</title>
+<link rel="manifest" href="manifest.json">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#0a0a0f;font-family:system-ui,sans-serif}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#ui{position:fixed;top:0;left:0;right:0;bottom:0;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#ui>*{pointer-events:auto}
+#hud{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:6px;flex-direction:column;padding-top:env(safe-area-inset-top)}
+.bar-wrap{height:18px;background:rgba(0,0,0,.7);border-radius:9px;overflow:hidden;border:1px solid rgba(255,255,255,.15);position:relative}
+.bar-fill{height:100%;border-radius:9px;transition:width .3s}
+.bar-hp .bar-fill{background:linear-gradient(90deg,#8b0000,#ff2222)}
+.bar-xp .bar-fill{background:linear-gradient(90deg,#1a4a8a,#4488ff)}
+.bar-label{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:#fff;text-shadow:0 1px 2px #000;font-weight:700}
+#stats{position:absolute;top:52px;left:8px;color:#ccc;font-size:11px;line-height:1.6;text-shadow:0 1px 3px #000;padding-top:env(safe-area-inset-top)}
+#stats b{color:#f59e0b}
+#gold-display{position:absolute;top:8px;right:8px;color:#ffd700;font-size:14px;font-weight:700;text-shadow:0 0 8px rgba(255,215,0,.5);padding-top:env(safe-area-inset-top)}
+#log{position:absolute;bottom:80px;left:8px;right:8px;max-height:100px;overflow:hidden;display:flex;flex-direction:column-reverse;gap:2px;padding-bottom:env(safe-area-inset-bottom)}
+.log-msg{font-size:10px;color:#aaa;text-shadow:0 1px 2px #000;opacity:1;animation:fadeLog 4s forwards}
+.log-msg.crit{color:#ff4444;font-weight:700}
+.log-msg.lvl{color:#ffd700;font-weight:700}
+.log-msg.drop{color:#44ff44}
+.log-msg.boss{color:#ff44ff;font-weight:700}
+@keyframes fadeLog{0%{opacity:1}70%{opacity:1}100%{opacity:0}}
+#bottom-bar{position:absolute;bottom:0;left:0;right:0;display:flex;gap:1px;padding:8px;padding-bottom:max(8px,env(safe-area-inset-bottom));background:rgba(0,0,0,.8);border-top:1px solid rgba(255,68,68,.3)}
+.btn{flex:1;padding:12px 4px;border:1px solid rgba(255,68,68,.4);background:rgba(255,68,68,.15);color:#ff8888;font-size:11px;font-weight:700;border-radius:8px;text-align:center;cursor:pointer;transition:all .15s}
+.btn:active{background:rgba(255,68,68,.4);transform:scale(.95)}
+.btn.active{background:rgba(255,68,68,.35);color:#fff;border-color:#ff4444}
+#splash{position:fixed;inset:0;background:radial-gradient(circle at 50% 30%,#1a0008,#0a0a0f 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:100;transition:opacity .5s}
+#splash h1{font-size:3rem;color:#ff4444;text-shadow:0 0 30px rgba(255,0,0,.5);margin-bottom:8px}
+#splash p{color:#888;margin-bottom:32px;font-size:14px}
+#splash .start{padding:16px 48px;background:#ff4444;color:#fff;border:none;border-radius:12px;font-size:18px;font-weight:700;cursor:pointer}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:none;flex-direction:column;padding:16px;padding-top:max(16px,env(safe-area-inset-top));overflow-y:auto}
+#panel.show{display:flex}
+#panel h2{color:#ff4444;font-size:20px;margin-bottom:12px}
+#panel .close{position:absolute;top:12px;right:16px;color:#888;font-size:28px;cursor:pointer;padding-top:env(safe-area-inset-top)}
+.upgrade-row{display:flex;justify-content:space-between;align-items:center;padding:10px;margin-bottom:6px;background:rgba(255,255,255,.05);border-radius:8px;border:1px solid rgba(255,255,255,.1)}
+.upgrade-row .info{flex:1}
+.upgrade-row .name{color:#eee;font-size:13px;font-weight:700}
+.upgrade-row .desc{color:#888;font-size:10px;margin-top:2px}
+.upgrade-row .cost-btn{padding:8px 14px;background:rgba(255,215,0,.2);border:1px solid rgba(255,215,0,.4);color:#ffd700;border-radius:6px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap}
+.upgrade-row .cost-btn:active{background:rgba(255,215,0,.4)}
+.upgrade-row .cost-btn.cant{opacity:.4}
+.equip-slot{padding:10px;margin-bottom:6px;background:rgba(255,255,255,.05);border-radius:8px;border:1px solid rgba(255,255,255,.1)}
+.equip-slot .slot-name{color:#888;font-size:10px;text-transform:uppercase}
+.equip-slot .item-name{color:#44ff44;font-size:13px;font-weight:700;margin-top:2px}
+.equip-slot .item-stats{color:#aaa;font-size:10px;margin-top:2px}
+.tab-row{display:flex;gap:4px;margin-bottom:12px}
+.tab{flex:1;padding:8px;text-align:center;color:#888;font-size:12px;font-weight:700;border-radius:6px;cursor:pointer;border:1px solid rgba(255,255,255,.1)}
+.tab.active{color:#ff4444;border-color:#ff4444;background:rgba(255,68,68,.1)}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="ui">
+<div id="hud">
+ <div class="bar-wrap bar-hp"><div class="bar-fill" id="hpBar" style="width:100%"></div><div class="bar-label" id="hpLabel">100/100</div></div>
+ <div class="bar-wrap bar-xp"><div class="bar-fill" id="xpBar" style="width:0%"></div><div class="bar-label" id="xpLabel">Lv 1 — 0%</div></div>
+</div>
+<div id="stats"></div>
+<div id="gold-display">🪙 0</div>
+<div id="log"></div>
+<div id="bottom-bar">
+ <div class="btn" onclick="openPanel('upgrades')">⚔️ Stats</div>
+ <div class="btn" onclick="openPanel('equip')">🛡️ Equip</div>
+ <div class="btn" onclick="openPanel('skills')">✨ Skills</div>
+ <div class="btn" id="autoBtn" onclick="toggleAuto()">🤖 Auto</div>
+</div>
+</div>
+<div id="splash">
+ <h1>⚔️ MU Evil</h1>
+ <p>Idle RPG</p>
+ <button class="start" onclick="startGame()">JOGAR</button>
+</div>
+<div id="panel">
+ <span class="close" onclick="closePanel()">✕</span>
+ <div id="panel-content"></div>
+</div>
+<script>
+const C=document.getElementById('game'),X=C.getContext('2d');
+let W,H,dpr;
+function resize(){dpr=Math.min(window.devicePixelRatio||1,2);W=window.innerWidth;H=window.innerHeight;C.width=W*dpr;C.height=H*dpr;X.setTransform(dpr,0,0,dpr,0,0)}
+resize();window.addEventListener('resize',resize);
+
+// Game State
+const S={
+ lv:1, xp:0, xpMax:50, hp:100, hpMax:100, gold:0,
+ atk:10, def:3, critRate:.05, critDmg:1.5,
+ atkLv:0, defLv:0, hpLv:0, critLv:0,
+ auto:false, zone:1, kills:0, totalKills:0,
+ weapon:{name:'Espada Curta',atk:3,tier:1},
+ armor:{name:'Armadura de Couro',def:2,tier:1},
+ helm:{name:'Elmo Simples',def:1,tier:1},
+ boots:{name:'Botas de Pano',def:0,tier:1},
+ skills:[
+  {name:'Golpe Fatal',dmgMul:2.5,cd:8,timer:0,lv:1,unlockLv:1},
+  {name:'Fúria Sombria',dmgMul:4,cd:15,timer:0,lv:1,unlockLv:5},
+  {name:'Tempestade de Lâminas',dmgMul:6,cd:25,timer:0,lv:1,unlockLv:10},
+  {name:'Devastação',dmgMul:10,cd:40,timer:0,lv:1,unlockLv:20},
+ ]
+};
+
+// Monsters per zone
+const ZONES=[
+ null,
+ {name:'Floresta Sombria',mobs:['Goblin','Lobo Negro','Aranha Venenosa'],boss:'Rei Goblin',color:'#1a3a1a'},
+ {name:'Caverna do Terror',mobs:['Esqueleto','Morcego Gigante','Golem de Pedra'],boss:'Lich Ancião',color:'#2a1a1a'},
+ {name:'Montanha de Fogo',mobs:['Demônio Menor','Dragão Jovem','Fênix Corrupta'],boss:'Dragão Ancestral',color:'#3a1a0a'},
+ {name:'Abismo Eterno',mobs:['Cavaleiro Negro','Espectro','Hidra Sombria'],boss:'Senhor do Abismo',color:'#1a0a2a'},
+ {name:'Trono do Caos',mobs:['Anjo Caído','Titã Corrompido','Quimera'],boss:'Deus do Caos',color:'#2a0020'},
+];
+
+let mob=null,mobHp=0,mobMaxHp=0,isBoss=false,atkTimer=0,mobFlash=0,playerFlash=0;
+let particles=[];let dmgTexts=[];let bgStars=[];
+for(let i=0;i<60;i++)bgStars.push({x:Math.random(),y:Math.random(),s:Math.random()*1.5+.5,sp:Math.random()*.3+.1});
+
+function totalAtk(){return S.atk+S.atkLv*3+S.weapon.atk+(S.weapon.tier-1)*5}
+function totalDef(){return S.def+S.defLv*2+S.armor.def+S.helm.def+S.boots.def}
+function totalHpMax(){return S.hpMax+S.hpLv*20}
+function mobPower(z,boss){
+ const base=z*12+(z-1)*8;
+ return boss?{hp:base*8+z*100,atk:base*.7+z*3,name:ZONES[z].boss}
+  :{hp:base+z*10,atk:Math.max(2,base*.3+z),name:ZONES[z].mobs[Math.floor(Math.random()*3)]};
+}
+function spawnMob(){
+ const z=Math.min(S.zone,ZONES.length-1);
+ isBoss=S.kills>0&&S.kills%10===0;
+ const m=mobPower(z,isBoss);
+ mob=m.name;mobHp=m.hp;mobMaxHp=m.hp;
+ if(isBoss)addLog('⚠️ BOSS: '+mob+'!','boss');
+}
+function addLog(t,cls=''){
+ const d=document.getElementById('log'),e=document.createElement('div');
+ e.className='log-msg'+(cls?' '+cls:'');e.textContent=t;
+ d.prepend(e);if(d.children.length>8)d.lastChild.remove();
+}
+function addDmg(x,y,val,crit,isHeal){
+ dmgTexts.push({x,y,val:isHeal?'+'+val:'-'+val,t:1,crit,heal:isHeal});
+}
+function addParticles(x,y,c,n){
+ for(let i=0;i<n;i++)particles.push({x,y,vx:(Math.random()-.5)*3,vy:-Math.random()*3-1,t:1,c});
+}
+
+// Combat
+function attackMob(dt){
+ atkTimer-=dt;
+ if(atkTimer<=0){
+  atkTimer=1;
+  let dmg=totalAtk()-Math.floor(mobMaxHp*.02);
+  const crit=Math.random()<S.critRate+S.critLv*.02;
+  if(crit)dmg=Math.floor(dmg*S.critDmg);
+  dmg=Math.max(1,Math.floor(dmg*(0.9+Math.random()*.2)));
+  mobHp-=dmg;mobFlash=.15;
+  addDmg(W*.65+Math.random()*40-20,H*.35,dmg,crit,false);
+  addParticles(W*.65,H*.4,'#ff4444',crit?8:3);
+  // Mob attacks back
+  const mAtk=mobPower(Math.min(S.zone,ZONES.length-1),isBoss).atk;
+  let mDmg=Math.max(1,Math.floor(mAtk-totalDef()*.5));
+  mDmg=Math.floor(mDmg*(0.8+Math.random()*.4));
+  S.hp-=mDmg;playerFlash=.15;
+  addDmg(W*.25+Math.random()*30-15,H*.35,mDmg,false,false);
+  if(S.hp<=0){S.hp=totalHpMax();addLog('💀 Você morreu! Ressuscitou.');}
+ }
+ // Skills
+ S.skills.forEach(sk=>{
+  if(sk.unlockLv>S.lv)return;
+  sk.timer-=dt;
+  if(sk.timer<=0&&S.auto){
+   sk.timer=sk.cd;
+   let sdmg=Math.floor(totalAtk()*sk.dmgMul*sk.lv*.7);
+   mobHp-=sdmg;mobFlash=.3;
+   addDmg(W*.65,H*.3,sdmg,true,false);
+   addParticles(W*.65,H*.38,'#ffaa00',12);
+   addLog('✨ '+sk.name+' → '+sdmg+' dmg!','crit');
+  }
+ });
+ if(mobHp<=0)killMob();
+}
+function killMob(){
+ const z=Math.min(S.zone,ZONES.length-1);
+ let goldEarn=z*5+Math.floor(Math.random()*z*8)+(isBoss?z*50:0);
+ let xpEarn=z*8+Math.floor(Math.random()*z*5)+(isBoss?z*40:0);
+ S.gold+=goldEarn;S.xp+=xpEarn;S.kills++;S.totalKills++;
+ addParticles(W*.65,H*.4,'#ffd700',15);
+ addLog(mob+' derrotado! +'+goldEarn+'🪙 +'+xpEarn+'xp');
+ // Drop chance
+ if(Math.random()<(isBoss?.5:.08)){
+  const drop=generateDrop(z);
+  addLog('🎁 Drop: '+drop.name+'!','drop');
+  autoEquip(drop);
+ }
+ // Level up
+ while(S.xp>=S.xpMax){
+  S.xp-=S.xpMax;S.lv++;S.xpMax=Math.floor(S.xpMax*1.35);
+  S.atk+=2;S.def+=1;S.hpMax+=15;S.hp=totalHpMax();
+  addLog('🎉 LEVEL '+S.lv+'!','lvl');
+  if(S.lv%5===0&&S.zone<ZONES.length-1){S.zone++;addLog('🗺️ Nova zona: '+ZONES[S.zone].name+'!','lvl');}
+ }
+ // Auto advance
+ if(S.kills%10===0&&S.kills>0)S.hp=totalHpMax();
+ spawnMob();
+}
+function generateDrop(z){
+ const types=['weapon','armor','helm','boots'];
+ const type=types[Math.floor(Math.random()*4)];
+ const tier=z+Math.floor(Math.random()*2);
+ const prefixes=['Sombrio','Flamejante','Ancestral','Divino','Demoníaco','Corrupto','Sagrado','Infernal'];
+ const weaponNames=['Espada','Machado','Lança','Foice','Cetro'];
+ const armorNames=['Armadura','Couraça','Manto','Veste'];
+ const helmNames=['Elmo','Coroa','Capuz','Tiara'];
+ const bootNames=['Botas','Grevas','Sandálias'];
+ const pre=prefixes[Math.floor(Math.random()*prefixes.length)];
+ let name,atk=0,def=0;
+ if(type==='weapon'){name=pre+' '+weaponNames[Math.floor(Math.random()*weaponNames.length)];atk=tier*5+Math.floor(Math.random()*tier*3)}
+ else if(type==='armor'){name=pre+' '+armorNames[Math.floor(Math.random()*armorNames.length)];def=tier*3+Math.floor(Math.random()*tier*2)}
+ else if(type==='helm'){name=pre+' '+helmNames[Math.floor(Math.random()*helmNames.length)];def=tier*2+Math.floor(Math.random()*tier)}
+ else{name=pre+' '+bootNames[Math.floor(Math.random()*bootNames.length)];def=tier+Math.floor(Math.random()*tier)}
+ return{type,name,atk,def,tier};
+}
+function autoEquip(drop){
+ const cur=S[drop.type];
+ if(drop.atk>cur.atk||drop.def>cur.def){S[drop.type]=drop;addLog('✅ Equipou '+drop.name,'drop')}
+}
+
+// Upgrades
+function getUpgradeCost(lv){return Math.floor(50*Math.pow(1.4,lv))}
+function buyUpgrade(stat){
+ const cost=getUpgradeCost(S[stat+'Lv']);
+ if(S.gold>=cost){S.gold-=cost;S[stat+'Lv']++;closePanel();openPanel('upgrades')}
+}
+function buySkillUp(i){
+ const sk=S.skills[i];const cost=sk.lv*200;
+ if(S.gold>=cost&&sk.unlockLv<=S.lv){S.gold-=cost;sk.lv++;closePanel();openPanel('skills')}
+}
+
+// Panels
+let currentPanel='';
+function openPanel(p){
+ currentPanel=p;const el=document.getElementById('panel');const ct=document.getElementById('panel-content');
+ el.classList.add('show');
+ if(p==='upgrades'){
+  ct.innerHTML='<h2>⚔️ Atributos</h2>'+
+   upRow('ATK','Dano de ataque +3','atk',totalAtk())+
+   upRow('DEF','Redução de dano +2','def',totalDef())+
+   upRow('HP','Vida máxima +20','hp',totalHpMax())+
+   upRow('CRIT','Chance crítica +2%','crit',Math.round((S.critRate+S.critLv*.02)*100)+'%');
+ }else if(p==='equip'){
+  ct.innerHTML='<h2>🛡️ Equipamento</h2>'+
+   eqSlot('Arma',S.weapon,'ATK +'+S.weapon.atk)+
+   eqSlot('Armadura',S.armor,'DEF +'+S.armor.def)+
+   eqSlot('Elmo',S.helm,'DEF +'+S.helm.def)+
+   eqSlot('Botas',S.boots,'DEF +'+S.boots.def)+
+   '<p style="color:#666;font-size:11px;margin-top:12px;text-align:center">Equipamentos dropam automaticamente dos monstros</p>';
+ }else if(p==='skills'){
+  ct.innerHTML='<h2>✨ Skills</h2>'+S.skills.map((sk,i)=>{
+   const unlocked=sk.unlockLv<=S.lv;const cost=sk.lv*200;
+   return'<div class="upgrade-row"><div class="info"><div class="name">'+(unlocked?sk.name:'🔒 Lv '+sk.unlockLv)+'</div><div class="desc">'+(unlocked?'Lv '+sk.lv+' | Dano x'+sk.dmgMul.toFixed(1)+' | CD '+sk.cd+'s':'Desbloqueado no level '+sk.unlockLv)+'</div></div>'+(unlocked?'<div class="cost-btn'+(S.gold<cost?' cant':'')+'" onclick="buySkillUp('+i+')">'+cost+'🪙</div>':'')+'</div>'
+  }).join('');
+ }
+}
+function upRow(name,desc,stat,val){
+ const cost=getUpgradeCost(S[stat+'Lv']);
+ return'<div class="upgrade-row"><div class="info"><div class="name">'+name+' <span style="color:#f59e0b">'+val+'</span></div><div class="desc">'+desc+' (Lv '+S[stat+'Lv']+')</div></div><div class="cost-btn'+(S.gold<cost?' cant':'')+'" onclick="buyUpgrade(\''+stat+'\')">'+cost+'🪙</div></div>';
+}
+function eqSlot(slot,item,stats){
+ return'<div class="equip-slot"><div class="slot-name">'+slot+'</div><div class="item-name">'+item.name+' [T'+item.tier+']</div><div class="item-stats">'+stats+'</div></div>';
+}
+function closePanel(){document.getElementById('panel').classList.remove('show');currentPanel=''}
+function toggleAuto(){S.auto=!S.auto;document.getElementById('autoBtn').classList.toggle('active',S.auto)}
+
+// Rendering
+let lastTime=0;
+function draw(time){
+ const dt=Math.min((time-lastTime)/1000,.1);lastTime=time;
+ const z=Math.min(S.zone,ZONES.length-1);
+ const zc=ZONES[z]?.color||'#1a1a2a';
+ // BG
+ X.fillStyle=zc;X.fillRect(0,0,W,H);
+ // Stars
+ bgStars.forEach(s=>{
+  s.y+=s.sp*dt*.05;if(s.y>1)s.y=0;
+  X.globalAlpha=.3+Math.sin(time*.001+s.x*10)*.2;
+  X.fillStyle='#fff';X.fillRect(s.x*W,s.y*H,s.s,s.s);
+ });
+ X.globalAlpha=1;
+ // Ground
+ const gy=H*.65;
+ X.fillStyle='rgba(0,0,0,.4)';X.fillRect(0,gy,W,H-gy);
+ X.strokeStyle='rgba(255,255,255,.1)';X.lineWidth=1;X.beginPath();X.moveTo(0,gy);X.lineTo(W,gy);X.stroke();
+ // Zone name
+ if(ZONES[z]){X.fillStyle='rgba(255,255,255,.15)';X.font='bold 14px system-ui';X.textAlign='center';X.fillText(ZONES[z].name+' — Zona '+z,W/2,gy+20)}
+ // Player (left side)
+ const px=W*.25,py=gy-10;
+ if(playerFlash>0){X.globalAlpha=.5+playerFlash*3;playerFlash-=dt;X.fillStyle='#ff0000'}else{X.fillStyle='#aaaacc'}
+ // Simple knight shape
+ X.fillRect(px-8,py-40,16,30); // body
+ X.fillStyle=playerFlash>0?'#ff4444':'#ddd';
+ X.fillRect(px-6,py-50,12,12); // head
+ X.fillStyle='#666';
+ X.fillRect(px-10,py-35,4,20); // shield
+ X.fillStyle='#ff4444';
+ X.fillRect(px+8,py-45,3,25); // sword
+ X.fillRect(px+5,py-48,10,3);
+ X.globalAlpha=1;
+ // Monster (right side)
+ if(mob){
+  const mx=W*.65,my=gy-10;
+  const mscale=isBoss?1.4:1;
+  if(mobFlash>0){X.globalAlpha=.5+mobFlash*3;mobFlash-=dt}
+  X.fillStyle=isBoss?'#ff2222':'#884422';
+  X.fillRect(mx-12*mscale,my-45*mscale,24*mscale,35*mscale);
+  X.fillStyle=isBoss?'#ff4444':'#aa5533';
+  X.fillRect(mx-10*mscale,my-55*mscale,20*mscale,12*mscale);
+  // Eyes
+  X.fillStyle='#ff0';X.fillRect(mx-6*mscale,my-52*mscale,4,4);X.fillRect(mx+2*mscale,my-52*mscale,4,4);
+  X.globalAlpha=1;
+  // Mob HP
+  const mhpW=60*mscale;
+  X.fillStyle='rgba(0,0,0,.7)';X.fillRect(mx-mhpW/2,my-65*mscale,mhpW,8);
+  X.fillStyle=isBoss?'#ff2222':'#cc3333';X.fillRect(mx-mhpW/2,my-65*mscale,mhpW*(mobHp/mobMaxHp),8);
+  // Mob name
+  X.fillStyle=isBoss?'#ff4444':'#ddd';X.font=(isBoss?'bold ':'')+10*mscale+'px system-ui';X.textAlign='center';
+  X.fillText(mob,mx,my-68*mscale);
+ }
+ // Particles
+ particles=particles.filter(p=>{
+  p.x+=p.vx;p.y+=p.vy;p.vy+=.1;p.t-=dt*2;
+  if(p.t<=0)return false;
+  X.globalAlpha=p.t;X.fillStyle=p.c;X.fillRect(p.x-1,p.y-1,3,3);
+  return true;
+ });
+ X.globalAlpha=1;
+ // Damage texts
+ dmgTexts=dmgTexts.filter(d=>{
+  d.y-=40*dt;d.t-=dt*.8;
+  if(d.t<=0)return false;
+  X.globalAlpha=d.t;X.font=(d.crit?'bold 18':'14')+'px system-ui';X.textAlign='center';
+  X.fillStyle=d.heal?'#44ff44':d.crit?'#ffaa00':'#ff4444';
+  X.fillText(d.val,d.x,d.y);
+  return true;
+ });
+ X.globalAlpha=1;
+ // Combat
+ if(mob&&S.auto)attackMob(dt);
+ // HUD update
+ document.getElementById('hpBar').style.width=Math.max(0,S.hp/totalHpMax()*100)+'%';
+ document.getElementById('hpLabel').textContent=Math.max(0,Math.floor(S.hp))+'/'+totalHpMax();
+ document.getElementById('xpBar').style.width=(S.xp/S.xpMax*100)+'%';
+ document.getElementById('xpLabel').textContent='Lv '+S.lv+' — '+Math.floor(S.xp/S.xpMax*100)+'%';
+ document.getElementById('stats').innerHTML='⚔️ ATK <b>'+totalAtk()+'</b> | 🛡️ DEF <b>'+totalDef()+'</b><br>💀 Kills <b>'+S.totalKills+'</b> | 🗺️ Zona <b>'+S.zone+'</b>';
+ document.getElementById('gold-display').textContent='🪙 '+S.gold.toLocaleString();
+ // Regen
+ if(S.hp<totalHpMax())S.hp=Math.min(totalHpMax(),S.hp+totalHpMax()*.02*dt);
+ // Save
+ if(Math.floor(time/5000)!==Math.floor((time-16)/5000))saveGame();
+ requestAnimationFrame(draw);
+}
+
+// Tap to attack
+C.addEventListener('click',e=>{if(mob&&!S.auto)attackMob(.016)});
+C.addEventListener('touchstart',e=>{if(mob&&!S.auto){e.preventDefault();attackMob(.016)}},{passive:false});
+
+function saveGame(){try{localStorage.setItem('muevil',JSON.stringify(S))}catch(e){}}
+function loadGame(){try{const d=JSON.parse(localStorage.getItem('muevil'));if(d)Object.assign(S,d)}catch(e){}}
+
+function startGame(){
+ loadGame();
+ document.getElementById('splash').style.opacity='0';
+ setTimeout(()=>document.getElementById('splash').remove(),500);
+ S.hp=totalHpMax();
+ spawnMob();
+ S.auto=true;document.getElementById('autoBtn').classList.add('active');
+ requestAnimationFrame(draw);
+}
+</script>
+</body>
+</html>
