@@ -403,8 +403,9 @@ async function enriquecer() {
   }
 }
 
-// — Enriquecimento em lote
+// — Enriquecimento em lote (envia em blocos de 300 para não estourar o túnel)
 let resultadoLote = null;
+const LOTE_BLOCO = 300;
 
 async function enriquecerLote() {
   if (!YVX_URL) { alert("O servidor YVX está offline."); return; }
@@ -427,31 +428,63 @@ async function enriquecerLote() {
   if (cpfs.length === 0) { alert("Nenhum CPF válido (11 dígitos) encontrado no arquivo."); return; }
   if (cpfs.length > SESSAO.creditos) { alert("Créditos insuficientes. Você tem " + SESSAO.creditos + " e o arquivo tem " + cpfs.length + " CPFs."); return; }
 
-  info.textContent = cpfs.length + " CPF(s) encontrado(s). Enriquecendo...";
+  info.textContent = cpfs.length + " CPF(s) encontrado(s). Enriquecendo em blocos de " + LOTE_BLOCO + "...";
   btn.disabled = true;
   progresso.classList.remove("hidden");
   barra.style.width = "0%";
+  txtProg.textContent = "0%";
 
-  // Processar em lote via servidor
-  try {
-    const r = await fetch(YVX_URL + "/plataforma/enriquece-lote", {
-      method: "POST",
-      headers: {"Content-Type":"application/json","Authorization":"Bearer " + SESSAO.id},
-      body: JSON.stringify({cpfs: cpfs})
-    });
-    const d = await r.json();
-    if (d.erro) { info.textContent = "❌ " + d.erro; btn.disabled = false; progresso.classList.add("hidden"); return; }
+  // Processar em blocos de LOTE_BLOCO
+  const todos = [];
+  let enriquecidos = 0, creditosUsados = 0, erros = 0;
+  const totalBlocos = Math.ceil(cpfs.length / LOTE_BLOCO);
 
-    resultadoLote = d.resultados;
+  for (let i = 0; i < cpfs.length; i += LOTE_BLOCO) {
+    const bloco = cpfs.slice(i, i + LOTE_BLOCO);
+    const blocoNum = Math.floor(i / LOTE_BLOCO) + 1;
+    txtProg.textContent = blocoNum + "/" + totalBlocos + " (" + Math.round((i / cpfs.length) * 100) + "%)";
+    barra.style.width = Math.round((i / cpfs.length) * 100) + "%";
+    info.textContent = "Processando bloco " + blocoNum + " de " + totalBlocos + " (" + (i + bloco.length) + "/" + cpfs.length + " CPFs)...";
+
+    try {
+      const r = await fetch(YVX_URL + "/plataforma/enriquece-lote", {
+        method: "POST",
+        headers: {"Content-Type":"application/json","Authorization":"Bearer " + SESSAO.id},
+        body: JSON.stringify({cpfs: bloco})
+      });
+      const d = await r.json();
+      if (d.erro) { info.textContent = "❌ Erro no bloco " + blocoNum + ": " + d.erro; btn.disabled = false; break; }
+      if (d.resultados) { todos.push(...d.resultados); enriquecidos += d.enriquecidos || 0; }
+      creditosUsados += d.creditos_consumidos || bloco.length;
+      if (d.saldo != null) { SESSAO.creditos = d.saldo; document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR"); }
+    } catch(e) {
+      erros++;
+      // Tentar reconectar uma vez
+      try {
+        await new Promise(ok => setTimeout(ok, 3000));
+        const r2 = await fetch(YVX_URL + "/plataforma/enriquece-lote", {
+          method: "POST",
+          headers: {"Content-Type":"application/json","Authorization":"Bearer " + SESSAO.id},
+          body: JSON.stringify({cpfs: bloco})
+        });
+        const d2 = await r2.json();
+        if (d2.resultados) { todos.push(...d2.resultados); enriquecidos += d2.enriquecidos || 0; }
+        creditosUsados += d2.creditos_consumidos || bloco.length;
+        if (d2.saldo != null) { SESSAO.creditos = d2.saldo; document.getElementById("saldoNum").textContent = d2.saldo.toLocaleString("pt-BR"); }
+      } catch(e2) {
+        info.textContent = "❌ Conexão perdida no bloco " + blocoNum + ". " + todos.length + " CPFs já processados.";
+        break;
+      }
+    }
+  }
+
+  if (todos.length > 0) {
+    resultadoLote = todos;
     barra.style.width = "100%";
     txtProg.textContent = "100%";
-    SESSAO.creditos = d.saldo;
-    document.getElementById("saldoNum").textContent = d.saldo.toLocaleString("pt-BR");
-    info.textContent = "✅ " + d.enriquecidos + " de " + cpfs.length + " CPFs enriquecidos. " + d.creditos_consumidos + " crédito(s). Saldo: " + d.saldo;
+    info.textContent = "✅ " + enriquecidos + " de " + cpfs.length + " CPFs enriquecidos. " + creditosUsados + " crédito(s). Saldo: " + SESSAO.creditos.toLocaleString("pt-BR") + (erros ? " (" + erros + " reconexão)" : "");
     atualizarUsados();
     document.getElementById("btnBaixarLote").classList.remove("hidden");
-  } catch(e) {
-    info.textContent = "❌ Erro de conexão com o servidor.";
   }
   btn.disabled = false;
 }
