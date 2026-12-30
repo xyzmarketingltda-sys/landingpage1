@@ -403,9 +403,9 @@ async function enriquecer() {
   }
 }
 
-// — Enriquecimento em lote (envia em blocos de 300 para não estourar o túnel)
+// — Enriquecimento em lote (envia em blocos de 2000 para não estourar o túnel)
 let resultadoLote = null;
-const LOTE_BLOCO = 300;
+const LOTE_BLOCO = 2000;
 
 async function enriquecerLote() {
   if (!YVX_URL) { alert("O servidor YVX está offline."); return; }
