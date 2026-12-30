@@ -111,13 +111,13 @@ footer{text-align:center;padding:20px 0;color:var(--txt2);font-size:.8rem;border
   </div>
 
   <div class="tabs">
-    <div class="tab active" data-tab="extrai" onclick="trocarTab(this)">📋 Extrair Leads</div>
-    <div class="tab" data-tab="enriquece" onclick="trocarTab(this)">🔍 Enriquecer CPF</div>
+    <div class="tab active" data-tab="enriquece" onclick="trocarTab(this)">🔍 Enriquecer CPF</div>
+    <div class="tab" data-tab="extrai" onclick="trocarTab(this)">📋 Extrair Leads</div>
     <div class="tab" data-tab="historico" onclick="trocarTab(this)">📊 Histórico</div>
   </div>
 
   <!-- ABA: EXTRAÇÃO -->
-  <div class="card" id="tab-extrai">
+  <div class="card hidden" id="tab-extrai">
     <h2>Extrair leads da base</h2>
     <p style="font-size:.85rem;color:var(--txt2);margin-bottom:16px">Cada linha extraída consome 1 crédito. Aplique os filtros e clique em "Consultar".</p>
     <div class="filtros" id="filtrosBox">
@@ -143,7 +143,7 @@ footer{text-align:center;padding:20px 0;color:var(--txt2);font-size:.8rem;border
   </div>
 
   <!-- ABA: ENRIQUECIMENTO -->
-  <div class="card hidden" id="tab-enriquece">
+  <div class="card" id="tab-enriquece">
     <h2>Enriquecer CPF</h2>
     <p style="font-size:.85rem;color:var(--txt2);margin-bottom:16px">Consulte um CPF ou envie uma planilha com vários. Consome 1 crédito por CPF.</p>
 
